@@ -547,6 +547,10 @@ class AppStrings {
       'Bluetooth permission was denied.': 'การอนุญาตใช้บลูทูธถูกปฏิเสธ',
       'Bluetooth is off. Turn it on and try again.':
           'บลูทูธปิดอยู่ กรุณาเปิดแล้วลองใหม่',
+      'Bluetooth is still starting up. Please try again.':
+          'บลูทูธกำลังเริ่มทำงาน กรุณาลองใหม่อีกครั้ง',
+      'Bluetooth is not available on this device.':
+          'อุปกรณ์นี้ไม่รองรับบลูทูธ',
       'This device does not expose the scale channel (FFB2).':
           'อุปกรณ์นี้ไม่มีช่องสัญญาณเครื่องชั่ง (FFB2)',
       'The scale disconnected.': 'เครื่องชั่งขาดการเชื่อมต่อ',

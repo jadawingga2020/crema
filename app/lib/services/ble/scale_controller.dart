@@ -94,6 +94,56 @@ class ScaleController extends ChangeNotifier {
     notifyListeners();
   }
 
+  static const Duration _adapterStateTimeout = Duration(seconds: 6);
+
+  /// Returns the current Bluetooth adapter state, waiting briefly for the
+  /// platform to finish initializing.
+  ///
+  /// flutter_blue_plus starts as [BluetoothAdapterState.unknown] on iOS until
+  /// its first adapter-state event arrives. Checking only
+  /// [FlutterBluePlus.adapterStateNow] therefore reports "Bluetooth is off"
+  /// even when Bluetooth is enabled. Subscribing to the state stream asks the
+  /// plugin for the real state and waits for the first settled value.
+  @visibleForTesting
+  static Future<BluetoothAdapterState> resolveAdapterState({
+    required BluetoothAdapterState Function() readNow,
+    required Stream<BluetoothAdapterState> states,
+    Duration timeout = _adapterStateTimeout,
+  }) async {
+    final current = readNow();
+    if (_isSettledAdapterState(current)) return current;
+    try {
+      return await states.firstWhere(_isSettledAdapterState).timeout(timeout);
+    } on TimeoutException {
+      return readNow();
+    }
+  }
+
+  static bool _isSettledAdapterState(BluetoothAdapterState state) =>
+      state == BluetoothAdapterState.on ||
+      state == BluetoothAdapterState.off ||
+      state == BluetoothAdapterState.unauthorized ||
+      state == BluetoothAdapterState.unavailable;
+
+  /// User-facing error for an adapter state, or null when Bluetooth is on.
+  @visibleForTesting
+  static String? adapterErrorFor(BluetoothAdapterState state) {
+    switch (state) {
+      case BluetoothAdapterState.on:
+        return null;
+      case BluetoothAdapterState.off:
+        return 'Bluetooth is off. Turn it on and try again.';
+      case BluetoothAdapterState.unauthorized:
+        return 'Bluetooth permission is required to find the scale.';
+      case BluetoothAdapterState.unavailable:
+        return 'Bluetooth is not available on this device.';
+      case BluetoothAdapterState.unknown:
+      case BluetoothAdapterState.turningOn:
+      case BluetoothAdapterState.turningOff:
+        return 'Bluetooth is still starting up. Please try again.';
+    }
+  }
+
   Future<bool> _ensurePermissions() async {
     if (kIsWeb) return true;
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -129,20 +179,33 @@ class ScaleController extends ChangeNotifier {
     if (!await _ensurePermissions()) return;
 
     try {
-      if (FlutterBluePlus.adapterStateNow != BluetoothAdapterState.on) {
-        if (defaultTargetPlatform == TargetPlatform.android) {
-          try {
-            await FlutterBluePlus.turnOn(timeout: 25);
-          } catch (_) {
-            _error = 'Bluetooth is off. Turn it on and try again.';
-            notifyListeners();
-            return;
-          }
-        } else {
-          _error = 'Bluetooth is off. Turn it on and try again.';
-          notifyListeners();
-          return;
+      var adapterState = await resolveAdapterState(
+        readNow: () => FlutterBluePlus.adapterStateNow,
+        states: FlutterBluePlus.adapterState,
+      );
+
+      // Android can ask the user to turn Bluetooth on. iOS cannot; the user
+      // controls Bluetooth from Control Center / Settings.
+      if (defaultTargetPlatform == TargetPlatform.android &&
+          adapterState != BluetoothAdapterState.on &&
+          adapterState != BluetoothAdapterState.unauthorized &&
+          adapterState != BluetoothAdapterState.unavailable) {
+        try {
+          await FlutterBluePlus.turnOn(timeout: 25);
+          adapterState = await resolveAdapterState(
+            readNow: () => FlutterBluePlus.adapterStateNow,
+            states: FlutterBluePlus.adapterState,
+          );
+        } catch (_) {
+          // The adapter-state error below explains what went wrong.
         }
+      }
+
+      final adapterError = adapterErrorFor(adapterState);
+      if (adapterError != null) {
+        _error = adapterError;
+        notifyListeners();
+        return;
       }
 
       _results = const [];
