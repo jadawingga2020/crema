@@ -1,0 +1,783 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:provider/provider.dart';
+
+import '../l10n/app_language.dart';
+import '../l10n/localization.dart';
+import '../services/ble/scale_controller.dart';
+import '../services/shot_repository.dart';
+import '../state/brew_controller.dart';
+import '../theme/app_theme.dart';
+import '../widgets/glass_card.dart';
+import 'connect_sheet.dart';
+import 'profile_sheet.dart';
+import 'recipe_sheet.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = context.watch<ScaleController>();
+    final brew = context.watch<BrewController>();
+    final repo = context.watch<ShotRepository>();
+    final s = context.strings;
+    final locale = LocaleScope.maybeOf(context);
+
+    return SafeArea(
+      bottom: false,
+      child: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          110 + MediaQuery.paddingOf(context).bottom,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.settingsTitle, style: AppType.h1.copyWith(fontSize: 34)),
+            const SizedBox(height: 4),
+            Text(s.settingsSubtitle, style: AppType.bodySoft),
+            const SizedBox(height: 20),
+            SectionLabel(s.sectionScale),
+            const SizedBox(height: 9),
+            GlassCard(
+              padding: const EdgeInsets.all(16),
+              radius: 20,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: _statusColor(scale.status)
+                              .withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(
+                            color: _statusColor(scale.status)
+                                .withValues(alpha: 0.22),
+                          ),
+                        ),
+                        child: Icon(
+                          scale.status == ScaleStatus.connected
+                              ? LucideIcons.bluetoothConnected
+                              : scale.status == ScaleStatus.demo
+                              ? LucideIcons.sparkles
+                              : LucideIcons.bluetoothOff,
+                          size: 19,
+                          color: _statusColor(scale.status),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              scale.status == ScaleStatus.demo
+                                  ? s.demoScale
+                                  : scale.deviceName ?? s.noScaleConnected,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppType.body.copyWith(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              scale.status == ScaleStatus.connected
+                                  ? s.connectedNotifications
+                                  : scale.status == ScaleStatus.demo
+                                  ? s.simulatedData
+                                  : scale.hasBoundScale
+                                  ? s.pairedScaleBody(
+                                      scale.boundDeviceName ??
+                                          scale.boundDeviceId ??
+                                          s.scaleFallback,
+                                    )
+                                  : s.connectIcomonScale,
+                              style: AppType.caption.copyWith(
+                                fontSize: 10.5,
+                                color: AppColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ActionPill(
+                          label: scale.status == ScaleStatus.connected
+                              ? s.manage
+                              : s.connectScaleShort,
+                          icon: LucideIcons.bluetooth,
+                          onTap: () => showConnectSheet(context),
+                        ),
+                      ),
+                      if (scale.status == ScaleStatus.connected) ...[
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _ActionPill(
+                            label: s.disconnect,
+                            icon: LucideIcons.bluetoothOff,
+                            onTap: scale.disconnect,
+                            destructive: true,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Icon(
+                        LucideIcons.sparkles,
+                        size: 15,
+                        color: AppColors.textMuted,
+                      ),
+                      const SizedBox(width: 7),
+                      Text(
+                        s.demoMode,
+                        style: AppType.caption.copyWith(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      const Spacer(),
+                      Switch.adaptive(
+                        value: scale.status == ScaleStatus.demo,
+                        onChanged: (value) async {
+                          if (value) {
+                            if (scale.status == ScaleStatus.connected) {
+                              await scale.disconnect();
+                            }
+                            scale.enableDemo();
+                          } else {
+                            scale.exitDemo();
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            SectionLabel(s.sectionBrewing),
+            const SizedBox(height: 9),
+            GlassCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              radius: 20,
+              child: Column(
+                children: [
+                  _SettingsRow(
+                    icon: LucideIcons.coffee,
+                    title: s.defaultRecipe,
+                    subtitle: s.recipeSummary(
+                      brew.dose,
+                      brew.ratio,
+                      brew.target,
+                    ),
+                    trailing: const Icon(
+                      LucideIcons.chevronRight,
+                      size: 17,
+                      color: AppColors.textMuted,
+                    ),
+                    onTap: () => showRecipeSheet(context),
+                  ),
+                  const _RowDivider(),
+                  _SettingsRow(
+                    key: const ValueKey('settings-countdown-row'),
+                    icon: LucideIcons.timer,
+                    title: s.countdownSettingTitle,
+                    subtitle: s.countdownSettingSubtitle,
+                    trailing: _ChoiceSelector<int>(
+                      options: BrewController.countdownChoices,
+                      selected: brew.countdownSeconds,
+                      labelOf: (v) => s.countdownOption(v),
+                      keyOf: (v) => 'countdown-option-$v',
+                      onSelected: brew.setCountdownSeconds,
+                    ),
+                  ),
+                  const _RowDivider(),
+                  _SettingsRow(
+                    key: const ValueKey('settings-first-drip-row'),
+                    icon: LucideIcons.scale,
+                    title: s.firstDripSettingTitle,
+                    subtitle: s.firstDripSettingSubtitle,
+                    trailing: _ChoiceSelector<double>(
+                      options: BrewController.firstDripChoices,
+                      selected: brew.firstDripThreshold,
+                      labelOf: (v) => s.thresholdOption(v),
+                      keyOf: (v) => 'first-drip-option-${v.toStringAsFixed(1)}',
+                      onSelected: brew.setFirstDripThreshold,
+                    ),
+                  ),
+                  const _RowDivider(),
+                  _SettingsRow(
+                    icon: LucideIcons.waves,
+                    title: s.autoFinish,
+                    subtitle: s.autoFinishSubtitle,
+                    trailing: Switch.adaptive(
+                      value: brew.autoFinish,
+                      onChanged: brew.setAutoFinish,
+                    ),
+                  ),
+                  const _RowDivider(),
+                  _SettingsRow(
+                    icon: LucideIcons.target,
+                    title: s.autoStopTarget,
+                    subtitle: s.autoStopTargetSubtitle,
+                    trailing: Switch.adaptive(
+                      value: brew.autoStop,
+                      onChanged: brew.setAutoStop,
+                    ),
+                  ),
+                  const _RowDivider(),
+                  _SettingsRow(
+                    icon: LucideIcons.zap,
+                    title: s.haptics,
+                    subtitle: s.hapticsSubtitle,
+                    trailing: Switch.adaptive(
+                      value: brew.haptics,
+                      onChanged: brew.setHaptics,
+                    ),
+                  ),
+                  const _RowDivider(),
+                  _SettingsRow(
+                    key: const ValueKey('settings-profile-row'),
+                    icon: LucideIcons.flaskConical,
+                    title: s.profileTitle,
+                    subtitle: s.profileSummary(
+                      brew.profile.mainExtraction.target,
+                      brew.profile.mainExtraction.minSeconds,
+                      brew.profile.mainExtraction.maxSeconds,
+                    ),
+                    trailing: const Icon(
+                      LucideIcons.chevronRight,
+                      size: 17,
+                      color: AppColors.textMuted,
+                    ),
+                    onTap: () => showProfileSheet(context),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            SectionLabel(s.sectionLanguage),
+            const SizedBox(height: 9),
+            _LanguageCard(
+              language: locale?.language ?? AppLanguage.en,
+              onChanged: locale == null
+                  ? null
+                  : (language) => locale.setLanguage(language),
+            ),
+            const SizedBox(height: 20),
+            SectionLabel(s.sectionData),
+            const SizedBox(height: 9),
+            GlassCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              radius: 20,
+              child: Column(
+                children: [
+                  _SettingsRow(
+                    icon: LucideIcons.refreshCw,
+                    title: s.restoreSamples,
+                    subtitle: s.restoreSamplesSubtitle,
+                    onTap: () async {
+                      await repo.restoreDemo();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(s.sampleHistoryRestored)),
+                        );
+                      }
+                    },
+                  ),
+                  const _RowDivider(),
+                  _SettingsRow(
+                    icon: LucideIcons.trash2,
+                    title: s.clearHistory,
+                    subtitle: s.shotsStored(repo.shots.length),
+                    destructive: true,
+                    onTap: () => _confirmClear(context, repo),
+                  ),
+                ],
+              ),
+            ),
+            if (scale.lastFrameHex != null) ...[
+              const SizedBox(height: 20),
+              SectionLabel(s.diagnostics),
+              const SizedBox(height: 9),
+              _DiagnosticsCard(scale: scale),
+            ],
+            const SizedBox(height: 24),
+            Center(
+              child: Column(
+                children: [
+                  Text(
+                    'Crema 1.19.0 · v20',
+                    style: AppType.caption.copyWith(fontSize: 11),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    s.builtFor,
+                    style: AppType.caption.copyWith(
+                      fontSize: 9.5,
+                      color: AppColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    s.notAffiliated,
+                    style: AppType.caption.copyWith(
+                      fontSize: 9,
+                      color: AppColors.textMuted.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Color _statusColor(ScaleStatus status) {
+    switch (status) {
+      case ScaleStatus.connected:
+        return AppColors.good;
+      case ScaleStatus.demo:
+        return AppColors.amber;
+      case ScaleStatus.connecting:
+        return AppColors.warn;
+      case ScaleStatus.disconnected:
+        return AppColors.textMuted;
+    }
+  }
+
+  Future<void> _confirmClear(BuildContext context, ShotRepository repo) async {
+    final s = context.strings;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(s.clearHistoryTitle, style: AppType.h3),
+        content: Text(s.clearHistoryBody, style: AppType.bodySoft),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(
+              s.cancel,
+              style: AppType.body.copyWith(color: AppColors.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(
+              s.clear,
+              style: AppType.body.copyWith(color: AppColors.bad),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await repo.clear();
+    }
+  }
+}
+
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+    this.onTap,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 17,
+                color: destructive ? AppColors.bad : AppColors.textMuted,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppType.body.copyWith(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: destructive ? AppColors.bad : AppColors.cream,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: AppType.caption.copyWith(
+                        fontSize: 10.5,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RowDivider extends StatelessWidget {
+  const _RowDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 1,
+      margin: const EdgeInsets.only(left: 44),
+      color: AppColors.strokeSoft,
+    );
+  }
+}
+
+class _ActionPill extends StatelessWidget {
+  const _ActionPill({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.destructive = false,
+  });
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = destructive ? AppColors.bad : AppColors.textSecondary;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 42,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: destructive
+              ? AppColors.bad.withValues(alpha: 0.08)
+              : AppColors.white06,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: destructive
+                ? AppColors.bad.withValues(alpha: 0.22)
+                : AppColors.stroke,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 15, color: color),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: AppType.caption.copyWith(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LanguageCard extends StatelessWidget {
+  const _LanguageCard({required this.language, this.onChanged});
+
+  final AppLanguage language;
+  final ValueChanged<AppLanguage>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(15, 13, 12, 13),
+      radius: 20,
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.amber.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(
+                color: AppColors.amber.withValues(alpha: 0.18),
+              ),
+            ),
+            child: const Icon(
+              LucideIcons.languages,
+              size: 17,
+              color: AppColors.amberSoft,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.languageTitle,
+                  style: AppType.body.copyWith(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  s.languageSubtitle,
+                  style: AppType.caption.copyWith(
+                    fontSize: 10.5,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            height: 34,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: AppColors.white06,
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(color: AppColors.strokeSoft),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _LanguageOption(
+                  label: 'EN',
+                  selected: language == AppLanguage.en,
+                  onTap: onChanged == null
+                      ? null
+                      : () => onChanged!(AppLanguage.en),
+                ),
+                _LanguageOption(
+                  label: 'ไทย',
+                  selected: language == AppLanguage.th,
+                  onTap: onChanged == null
+                      ? null
+                      : () => onChanged!(AppLanguage.th),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LanguageOption extends StatelessWidget {
+  const _LanguageOption({
+    required this.label,
+    required this.selected,
+    this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: 9),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.amber.withValues(alpha: 0.16)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: AppType.caption.copyWith(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: selected ? AppColors.amberSoft : AppColors.textMuted,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChoiceSelector<T> extends StatelessWidget {
+  const _ChoiceSelector({
+    required this.options,
+    required this.selected,
+    required this.labelOf,
+    required this.keyOf,
+    required this.onSelected,
+  });
+
+  final List<T> options;
+  final T selected;
+  final String Function(T) labelOf;
+  final String Function(T) keyOf;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 34,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: AppColors.white06,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: AppColors.strokeSoft),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final option in options)
+            GestureDetector(
+              key: ValueKey(keyOf(option)),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onSelected(option),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: option == selected
+                      ? AppColors.amber.withValues(alpha: 0.16)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: option == selected
+                        ? AppColors.amber.withValues(alpha: 0.3)
+                        : Colors.transparent,
+                  ),
+                ),
+                child: Text(
+                  labelOf(option),
+                  style: AppType.caption.copyWith(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: option == selected
+                        ? AppColors.amberSoft
+                        : AppColors.textMuted,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DiagnosticsCard extends StatelessWidget {
+  const _DiagnosticsCard({required this.scale});
+
+  final ScaleController scale;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    return GlassCard(
+      padding: const EdgeInsets.all(15),
+      radius: 18,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Text(s.lastPacket, style: AppType.label),
+              const Spacer(),
+              GestureDetector(
+                onTap: () async {
+                  final hex = scale.lastFrameHex;
+                  if (hex == null) return;
+                  await Clipboard.setData(ClipboardData(text: hex));
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(s.packetCopied)));
+                  }
+                },
+                child: const Icon(
+                  LucideIcons.download,
+                  size: 14,
+                  color: AppColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          SelectableText(
+            scale.lastFrameHex ?? '—',
+            style: AppType.caption.copyWith(
+              fontFamily: 'monospace',
+              fontSize: 10.5,
+              color: AppColors.textSecondary,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            s.unitState(scale.lastUnit, scale.stable),
+            style: AppType.caption.copyWith(
+              fontSize: 9.5,
+              color: AppColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

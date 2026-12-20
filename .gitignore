@@ -1,0 +1,102 @@
+# ============================================================
+# Crema - repository .gitignore
+# Never commit build output, signing material, or secrets.
+# ============================================================
+
+# ---- OS / editors / tools ----
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+.fleet/
+*.iml
+*.ipr
+*.iws
+
+# ---- Flutter / Dart ----
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+**/build/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/ephemeral/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/macos/Flutter/ephemeral/
+**/macos/Flutter/Generated.xcconfig
+**/windows/flutter/ephemeral/
+**/linux/flutter/ephemeral/
+app.*.symbols
+app.*.map.json
+.widget_preview/
+**/coverage/
+*.log
+*.pyc
+.history
+
+# ---- Android ----
+**/android/.gradle/
+**/android/.kotlin/
+**/android/local.properties
+**/android/key.properties
+**/android/keystore.properties
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+**/android/captures/
+*.jks
+*.keystore
+*.aab
+*.apk
+
+# ---- iOS / macOS ----
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/App.framework
+**/ios/Flutter/Flutter.framework
+**/ios/Flutter/Flutter.podspec
+**/macos/Pods/
+*.ipa
+*.mobileprovision
+*.provisionprofile
+*.cer
+
+# ---- Secrets / credentials (never commit) ----
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+key.properties
+key.properties.*
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.p7b
+secrets.json
+**/secrets.json
+google-services.json
+**/google-services.json
+GoogleService-Info.plist
+**/GoogleService-Info.plist
+
+# ---- Local release artifacts / archives ----
+*.zip
+/Crema_v1/
+
+# ---- Temporary files ----
+*.tmp
+*.bak
+.cache/

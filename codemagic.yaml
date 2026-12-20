@@ -1,0 +1,93 @@
+# Codemagic CI/CD configuration for Crema.
+# The Flutter project lives in the `app` subfolder of this repository.
+# Bundle ID: com.brewlabs.crema
+# iOS Deployment Target: 15.0
+# Flutter Channel/Version: stable (developed on Flutter 3.50.3 / Dart 3.14.3)
+#
+# SECURITY: Never store Apple passwords, private keys, or API keys in this file
+# or in the repository. Configure signing credentials in the Codemagic UI.
+workflows:
+  ios-unsigned:
+    name: Crema iOS unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install dependencies & resolve iOS pods
+        script: |
+          set -e
+          cd app
+          flutter pub get
+          (cd ios && pod install --repo-update)
+      - name: Analyze & run automated tests
+        script: |
+          set -e
+          cd app
+          flutter analyze
+          flutter test
+      - name: Build unsigned iOS release & package IPA
+        script: |
+          set -e
+          cd app
+          flutter build ios --release --no-codesign 2>&1 | tee build-ios-unsigned.log
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -R Runner.app Payload/
+          mkdir -p ../ipa
+          zip -qry ../ipa/Crema-unsigned.ipa Payload
+    artifacts:
+      - app/build/ios/ipa/*.ipa
+      - app/*.log
+
+  # Signed release workflow for TestFlight / App Store Connect.
+  # Before running:
+  #   1. Connect your App Store Connect API Key in Codemagic UI (Teams -> Integrations).
+  #   2. Upload or configure your Apple Distribution Certificate & Provisioning Profile
+  #      for bundle identifier `com.brewlabs.crema`.
+  #   3. Enable publishing below only after Project Owner explicitly authorizes TestFlight upload.
+  ios-release:
+    name: Crema iOS signed IPA (App Store / TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.brewlabs.crema
+    scripts:
+      - name: Install dependencies & resolve iOS pods
+        script: |
+          set -e
+          cd app
+          flutter pub get
+          (cd ios && pod install --repo-update)
+      - name: Analyze & run automated tests
+        script: |
+          set -e
+          cd app
+          flutter analyze
+          flutter test
+      - name: Set up automatic code signing
+        script: |
+          set -e
+          cd app
+          xcode-project use-profiles --project ios/Runner.xcodeproj
+      - name: Build signed IPA release
+        script: |
+          set -e
+          cd app
+          flutter build ipa --release \
+            --export-options-plist=/Users/builder/export_options.plist \
+            2>&1 | tee build-ios-release.log
+    artifacts:
+      - app/build/ios/ipa/*.ipa
+      - app/*.log
+    # publishing:
+    #   app_store_connect:
+    #     auth: integration
+    #     submit_to_testflight: true
