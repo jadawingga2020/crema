@@ -1,0 +1,160 @@
+# CREMA ☕ — Precision Espresso Companion
+
+**แอปจับเวลาและวิเคราะห์การสกัด Espresso ที่ทำงานร่วมกับ Bluetooth Scale แบบเรียลไทม์**
+
+![Version](https://img.shields.io/badge/version-1.19.1%20v21-C87941)
+![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-1F1B18)
+![Flutter](https://img.shields.io/badge/Flutter-3.50.3-02569B?logo=flutter&logoColor=white)
+
+CREMA เกิดจากความอยากสร้างเครื่องมือช่วยจับเวลา Espresso สำหรับเพื่อน ๆ ที่เปิดร้านกาแฟ และคนที่ชอบชงกาแฟเองที่บ้าน เป้าหมายคือทำให้การชง Espresso มีข้อมูลที่วัดผลได้จริง ไม่ต้องอาศัยแค่การคาดเดาจากเวลาและสายตา
+
+---
+
+## ดาวน์โหลด
+
+| แพลตฟอร์ม | ไฟล์ | เวอร์ชัน | หมายเหตุ |
+| --- | --- | --- | --- |
+| **Android 7.0+** | [**Crema-v21.apk**](https://github.com/jadawingga2020/crema/releases/latest) | 1.19.1 (v21) | ~54 MB ติดตั้งได้ทันที |
+| **iOS 15.0+** | build เอง (IPA unsigned) | 1.19.1 (v21) | ดู [docs/ios-build.md](docs/ios-build.md) |
+
+> ดาวน์โหลดเวอร์ชันล่าสุดได้ที่หน้า **[Releases](https://github.com/jadawingga2020/crema/releases/latest)**
+
+### ติดตั้งบน Android
+
+1. ดาวน์โหลดไฟล์ `Crema-v21.apk` จากหน้า Releases
+2. เปิดไฟล์ที่ดาวน์โหลด แล้วกด **Install**
+3. ถ้าเครื่องถาม ให้อนุญาต **Install unknown apps** สำหรับแอปที่ใช้เปิดไฟล์ (เช่น Chrome หรือ Files)
+4. เปิดแอป CREMA แล้วอนุญาตสิทธิ์ **Bluetooth** (และ **Location** สำหรับ Android 11 ลงมา)
+
+### ติดตั้งบน iPhone
+
+CREMA ทำงานบน iOS ได้ แต่ไฟล์ IPA ต้อง build เอง เนื่องจาก repo นี้ไม่ได้แจก IPA ที่เซ็นชื่อแล้ว:
+
+- build ผ่าน **Codemagic** workflow `ios-unsigned` (ไม่ต้องมี Apple Developer account)
+- ติดตั้งด้วย **Sideloadly** ผ่านสาย USB
+- Apple ID ฟรี: แอปจะหมดอายุใน **7 วัน** แล้วต้องติดตั้งใหม่
+- ครั้งแรกต้องเปิด **Developer Mode**: Settings → Privacy & Security → Developer Mode → เปิด แล้วรีสตาร์ทเครื่อง
+
+ขั้นตอนละเอียดอยู่ใน [docs/ios-build.md](docs/ios-build.md)
+
+---
+
+## ฟีเจอร์หลัก
+
+| ฟีเจอร์ | รายละเอียด |
+| --- | --- |
+| **Bluetooth Scale** | เชื่อมต่อตาชั่ง BLE (Icomon-compatible) รับค่าน้ำหนักแบบเรียลไทม์ พร้อมโหมด Demo สำหรับลองใช้โดยไม่ต้องมีตาชั่ง |
+| **Auto Start / Stop** | ตรวจจับการเริ่มไหลของกาแฟเพื่อเริ่มจับเวลาอัตโนมัติ และหยุดช็อตเมื่อถึงเป้าหมายหรือการไหลจบ |
+| **Smart Pre-infusion** | ระบบจับเวลา Pre-infusion พร้อม Countdown `2 / 3 / 5` วินาที ก่อนเริ่มสกัด |
+| **First Drip Detection** | ตรวจจับกาแฟหยดแรกจากน้ำหนักบนตาชั่ง แล้วเริ่มนับ Extraction Time โดยอัตโนมัติ |
+| **Real-time Extraction Graph** | กราฟ Weight และ Flow Rate แบบเรียลไทม์ พร้อม Target Range, First Drip marker, ซูม/เลื่อน และ tooltip |
+| **Shot Analysis** | วิเคราะห์ความเร็วการไหล เวลา Yield และ Ratio พร้อมช่วยแนะนำการปรับสูตร |
+| **Shot History** | บันทึกประวัติการสกัดไว้ในเครื่อง เปรียบเทียบช็อตและเปิดดูกราฟย้อนหลังได้ |
+| **Extraction Lab** | วิเคราะห์เชิงลึกแบบ 5 phase (Pre-infusion → Pressure Build-up → Main Extraction → Declining Flow → Complete) พร้อม metrics และ phase breakdown |
+| **Recipe / Profile** | ตั้ง Dose, Brew Ratio, Target Yield, Flow Window และค่าคาดหวังของแต่ละช่วงการสกัด |
+| **Thai / English** | สลับภาษาไทย–อังกฤษได้ในแอป |
+| **Demo Mode** | ลองใช้ทุกฟีเจอร์ได้ทันทีโดยไม่ต้องเชื่อมต่อตาชั่ง |
+
+---
+
+## ภาพหน้าจอ
+
+| Home | Live Shot | Extraction Graph |
+| --- | --- | --- |
+| <img src="docs/screenshots/v13-home-idle.png" width="240" alt="CREMA home idle"> | <img src="docs/screenshots/v13-home-live.png" width="240" alt="CREMA live shot"> | <img src="docs/screenshots/v13-home-graph.png" width="240" alt="CREMA extraction graph"> |
+
+---
+
+## วิธีใช้งานเร็ว ๆ
+
+1. **เชื่อมต่อตาชั่ง** — เปิด Bluetooth แล้วกด **Connect scale** (หรือเลือก Demo mode)
+2. **ตั้งสูตร** — กำหนด Dose, Ratio และ Target Yield ในหน้า Recipe
+3. **เริ่มชง** — กด **Brew** ระบบจะนับถอยหลังและเข้าช่วง Pre-infusion
+4. **หยดแรก** — เมื่อกาแฟหยดแรกตกบนตาชั่ง แอปจะเริ่มนับ Extraction Time ให้อัตโนมัติ
+5. **จบช็อต** — Auto Stop จะหยุดเมื่อถึงเป้าหมาย จากนั้นดูผลวิเคราะห์และบันทึกลง History
+
+---
+
+## ความเข้ากันได้
+
+- **Android:** 7.0 (API 24) ขึ้นไป — target SDK 36
+- **iOS:** 15.0 ขึ้นไป (ทดสอบบน iOS 27.2.1)
+- **ตาชั่ง:** BLE scale ที่ใช้โปรโตคอล Icomon (service `FFB0`) หรือชื่อที่ตรงกับตัวกรองของแอป
+- **ภาษา:** ไทย / อังกฤษ (ค่าเริ่มต้นเป็นอังกฤษ)
+
+> ยังไม่รองรับเซนเซอร์วัดแรงดันจริง — กราฟแรงดันจะแสดง `Not connected` จนกว่าจะมีการเชื่อมต่อเซนเซอร์ในอนาคต
+
+---
+
+## ความเป็นส่วนตัว
+
+- ทำงานแบบออฟไลน์ ไม่ต้องสมัครบัญชี และไม่มี analytics
+- ประวัติช็อตและค่าตั้งต่าง ๆ เก็บไว้ในเครื่องเท่านั้น (`SharedPreferences`)
+- ไม่มีการส่งข้อมูลออกจากอุปกรณ์
+
+---
+
+## โครงสร้างโปรเจกต์
+
+```text
+Crema/
+├─ app/                    # Flutter application
+│  ├─ lib/
+│  │  ├─ screens/          # Home, Live Shot, History, Extraction Lab, Settings
+│  │  ├─ services/         # BLE scale, Icomon parser, shot storage
+│  │  ├─ state/            # BrewController (state machine ของการสกัด)
+│  │  ├─ analysis/         # Extraction analyzer
+│  │  ├─ models/           # Shot, ExtractionProfile, TimeSeries
+│  │  ├─ widgets/          # Graph, cards, controls
+│  │  └─ l10n/             # ไทย / อังกฤษ
+│  ├─ test/                # 112 tests
+│  ├─ android/
+│  └─ ios/
+├─ docs/                   # เอกสาร build, protocol, release notes
+├─ codemagic.yaml          # CI workflow (ios-unsigned / ios-release)
+└─ README.md
+```
+
+---
+
+## Build จาก source
+
+```bash
+cd app
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release
+```
+
+- **Android:** ต้องมี JDK 21 และ Android SDK — ไฟล์ APK จะอยู่ที่ `app/build/app/outputs/flutter-apk/app-release.apk`
+- **iOS:** ต้องใช้ macOS + Xcode หรือ build ผ่าน Codemagic workflow `ios-unsigned` (ดู [docs/ios-build.md](docs/ios-build.md))
+- **เวอร์ชัน:** แก้ที่ `app/pubspec.yaml` (`version: 1.19.1+21`) และข้อความใน `app/lib/screens/settings_screen.dart`
+
+---
+
+## ประวัติเวอร์ชัน
+
+| Build | Version | สรุป |
+| --- | --- | --- |
+| v21 | 1.19.1 | แก้บัค iOS ที่แจ้ง `Bluetooth is off` ทั้งที่เปิด Bluetooth อยู่ |
+| v20 | 1.19.0 | Smart Pre-infusion Timer + Metrics Summary Bar 5 คอลัมน์ |
+| v19 | 1.18.0 | ปรับ First Drip Detection และ Countdown `2 / 3 / 5` วินาที |
+
+ดูรายละเอียดทั้งหมดได้ที่ [docs/releases.md](docs/releases.md)
+
+### SHA-256 ของ APK v21
+
+```text
+02BBE19082C629957F5F6956031AA9951AE3C903F053AE0B85287C4CB050676A
+```
+
+---
+
+## English summary
+
+CREMA is a Flutter-based espresso companion for Android and iOS. It connects to BLE coffee scales for real-time weight, detects the first drip to start extraction timing automatically, supports smart pre-infusion with a 2/3/5-second countdown, auto start/stop, a real-time weight and flow graph, shot analysis with recipe suggestions, local shot history, and a five-phase Extraction Lab. The UI is available in Thai and English, and a demo mode lets you explore the app without a scale.
+
+---
+
+**CREMA** — พัฒนาโดย BrewLabs · Bundle ID `com.brewlabs.crema`
