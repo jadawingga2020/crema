@@ -157,4 +157,4 @@ CREMA is a Flutter-based espresso companion for Android and iOS. It connects to 
 
 ---
 
-**CREMA** — พัฒนาโดย BrewLabs · Bundle ID `com.brewlabs.crema`
+**CREMA** — พัฒนาโดย Mr. Thanawut Wongkongkeaw · Bundle ID `com.brewlabs.crema`
