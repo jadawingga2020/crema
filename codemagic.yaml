@@ -1,6 +1,6 @@
 # Codemagic CI/CD configuration for Crema.
 # The Flutter project lives in the `app` subfolder of this repository.
-# Bundle ID: com.brewlabs.crema
+# Bundle ID: com.thanawutwongkongkeaw.crema
 # iOS Deployment Target: 15.0
 # Flutter Channel/Version: stable (developed on Flutter 3.50.3 / Dart 3.14.3)
 #
@@ -46,7 +46,7 @@ workflows:
   # Before running:
   #   1. Connect your App Store Connect API Key in Codemagic UI (Teams -> Integrations).
   #   2. Upload or configure your Apple Distribution Certificate & Provisioning Profile
-  #      for bundle identifier `com.brewlabs.crema`.
+  #      for bundle identifier `com.thanawutwongkongkeaw.crema`.
   #   3. Enable publishing below only after Project Owner explicitly authorizes TestFlight upload.
   ios-release:
     name: Crema iOS signed IPA (App Store / TestFlight)
@@ -58,7 +58,7 @@ workflows:
       cocoapods: default
       ios_signing:
         distribution_type: app_store
-        bundle_identifier: com.brewlabs.crema
+        bundle_identifier: com.thanawutwongkongkeaw.crema
     scripts:
       - name: Install dependencies & resolve iOS pods
         script: |

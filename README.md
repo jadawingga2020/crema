@@ -2,7 +2,7 @@
 
 **แอปจับเวลาและวิเคราะห์การสกัด Espresso ที่ทำงานร่วมกับ Bluetooth Scale แบบเรียลไทม์**
 
-![Version](https://img.shields.io/badge/version-1.19.1%20v21-C87941)
+![Version](https://img.shields.io/badge/version-1.20.0%20v22-C87941)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-1F1B18)
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.3-02569B?logo=flutter&logoColor=white)
 
@@ -14,14 +14,16 @@ CREMA เกิดจากความอยากสร้างเครื�
 
 | แพลตฟอร์ม | ไฟล์ | เวอร์ชัน | หมายเหตุ |
 | --- | --- | --- | --- |
-| **Android 7.0+** | [**Crema-v21.apk**](https://github.com/jadawingga2020/crema/releases/latest) | 1.19.1 (v21) | ~54 MB ติดตั้งได้ทันที |
-| **iOS 15.0+** | build เอง (IPA unsigned) | 1.19.1 (v21) | ดู [docs/ios-build.md](docs/ios-build.md) |
+| **Android 7.0+** | [**Crema-v22.apk**](https://github.com/jadawingga2020/crema/releases/latest) | 1.20.0 (v22) | ~54 MB ติดตั้งได้ทันที |
+| **iOS 15.0+** | build เอง (IPA unsigned) | 1.20.0 (v22) | ดู [docs/ios-build.md](docs/ios-build.md) |
 
 > ดาวน์โหลดเวอร์ชันล่าสุดได้ที่หน้า **[Releases](https://github.com/jadawingga2020/crema/releases/latest)**
 
+> **เปลี่ยน Bundle ID ใน v22:** จาก `com.brewlabs.crema` เป็น `com.thanawutwongkongkeaw.crema` — หากเคยติดตั้ง v21 ไว้ ให้ถอนแอปเดิมก่อนติดตั้ง v22 เพราะระบบจะมองเป็นคนละแอป และประวัติช็อตเดิมจะไม่ย้ายมา
+
 ### ติดตั้งบน Android
 
-1. ดาวน์โหลดไฟล์ `Crema-v21.apk` จากหน้า Releases
+1. ดาวน์โหลดไฟล์ `Crema-v22.apk` จากหน้า Releases
 2. เปิดไฟล์ที่ดาวน์โหลด แล้วกด **Install**
 3. ถ้าเครื่องถาม ให้อนุญาต **Install unknown apps** สำหรับแอปที่ใช้เปิดไฟล์ (เช่น Chrome หรือ Files)
 4. เปิดแอป CREMA แล้วอนุญาตสิทธิ์ **Bluetooth** (และ **Location** สำหรับ Android 11 ลงมา)
@@ -129,7 +131,7 @@ flutter build apk --release
 
 - **Android:** ต้องมี JDK 21 และ Android SDK — ไฟล์ APK จะอยู่ที่ `app/build/app/outputs/flutter-apk/app-release.apk`
 - **iOS:** ต้องใช้ macOS + Xcode หรือ build ผ่าน Codemagic workflow `ios-unsigned` (ดู [docs/ios-build.md](docs/ios-build.md))
-- **เวอร์ชัน:** แก้ที่ `app/pubspec.yaml` (`version: 1.19.1+21`) และข้อความใน `app/lib/screens/settings_screen.dart`
+- **เวอร์ชัน:** แก้ที่ `app/pubspec.yaml` (`version: 1.20.0+22`) และข้อความใน `app/lib/screens/settings_screen.dart`
 
 ---
 
@@ -137,16 +139,17 @@ flutter build apk --release
 
 | Build | Version | สรุป |
 | --- | --- | --- |
+| v22 | 1.20.0 | เปลี่ยน Bundle ID เป็น `com.thanawutwongkongkeaw.crema` (แอปตัวตนใหม่) + อัปเดตเอกสาร |
 | v21 | 1.19.1 | แก้บัค iOS ที่แจ้ง `Bluetooth is off` ทั้งที่เปิด Bluetooth อยู่ |
 | v20 | 1.19.0 | Smart Pre-infusion Timer + Metrics Summary Bar 5 คอลัมน์ |
 | v19 | 1.18.0 | ปรับ First Drip Detection และ Countdown `2 / 3 / 5` วินาที |
 
 ดูรายละเอียดทั้งหมดได้ที่ [docs/releases.md](docs/releases.md)
 
-### SHA-256 ของ APK v21
+### SHA-256 ของ APK v22
 
 ```text
-02BBE19082C629957F5F6956031AA9951AE3C903F053AE0B85287C4CB050676A
+26560C4DF1E4C19FBFBD2EFED956C9D42E938AA2C639AFFED73580E8781383CF
 ```
 
 ---
@@ -157,4 +160,4 @@ CREMA is a Flutter-based espresso companion for Android and iOS. It connects to 
 
 ---
 
-**CREMA** — พัฒนาโดย Mr. Thanawut Wongkongkeaw · Bundle ID `com.brewlabs.crema`
+**CREMA** — พัฒนาโดย Mr. Thanawut Wongkongkeaw · Bundle ID `com.thanawutwongkongkeaw.crema`

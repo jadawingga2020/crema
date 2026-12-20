@@ -325,7 +325,7 @@ class SettingsScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    'Crema 1.19.1 · v21',
+                    'Crema 1.20.0 · v22',
                     style: AppType.caption.copyWith(fontSize: 11),
                   ),
                   const SizedBox(height: 3),

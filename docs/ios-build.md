@@ -4,10 +4,10 @@ Flutter cannot compile an iOS app on Windows: `flutter build ipa` needs macOS,
 Xcode and the iOS toolchain. The iOS project in `app/ios` is already set up
 for release builds:
 
-- Bundle Identifier: `com.brewlabs.crema`
-- Test Target Bundle ID: `com.brewlabs.crema.RunnerTests`
+- Bundle Identifier: `com.thanawutwongkongkeaw.crema`
+- Test Target Bundle ID: `com.thanawutwongkongkeaw.crema.RunnerTests`
 - Display Name: `Crema`
-- App Version / Build Number: read from `app/pubspec.yaml` (`1.19.1+21` for v21)
+- App Version / Build Number: read from `app/pubspec.yaml` (`1.20.0+22` for v22)
 - iOS Deployment Target: `15.0`
 - Flutter / Dart tested on: Flutter `3.50.3` (stable) / Dart `3.14.3`
 - Permissions in `Info.plist`: `NSBluetoothAlwaysUsageDescription`, `NSBluetoothPeripheralUsageDescription`
@@ -29,11 +29,11 @@ for release builds:
    ```
 
    The signed IPA is written to `app/build/ios/ipa/`. Copy the newest `.ipa`
-   to `D:\Crema\Crema-v21.ipa` and record its SHA-256 in `docs/releases.md`.
+   to `D:\Crema\Crema-v22.ipa` and record its SHA-256 in `docs/releases.md`.
 
 ## Option B — Codemagic Cloud CI/CD (no Mac needed)
 
-1. Push this repository (or upload from `D:\Crema\Crema-ios-source-v21.zip`) to
+1. Push this repository (or upload from `D:\Crema\Crema-ios-source-v22.zip`) to
    GitHub / GitLab / Bitbucket.
 2. In Codemagic choose **Add application** and connect the repository.
    Codemagic reads `codemagic.yaml` from the repository root.
@@ -57,10 +57,10 @@ paste them into source code):
 1. Active **Apple Developer Program** membership
 2. **App Store Connect API Key** (Issuer ID, Key ID, `.p8` file) connected under
    Codemagic *Teams → Integrations*
-3. **App Store Connect App record** matching bundle ID `com.brewlabs.crema`
+3. **App Store Connect App record** matching bundle ID `com.thanawutwongkongkeaw.crema`
 4. **Apple Distribution Certificate** (`.p12` + password) or Automatic signing
    via App Store Connect API Key
-5. **App Store Provisioning Profile** for `com.brewlabs.crema`
+5. **App Store Provisioning Profile** for `com.thanawutwongkongkeaw.crema`
 6. Explicit approval from the Project Owner before uncommenting the
    `publishing.app_store_connect.submit_to_testflight: true` block in
    `codemagic.yaml`.

@@ -24,6 +24,7 @@ Builds are versioned and never overwrite earlier APKs.
 | v19 | 1.18.0 | 19 | `D:\Crema\Crema-v19.apk` | Smart Pre-infusion & Automatic First Drip Detection refinement: updated configurable `Shot Start Countdown` choices to `2 / 3 / 5 s` (default `3 s`, persisted in SharedPreferences); recorded & persisted `firstDripWeight` (grams above baseline at confirmed first drip) on `BrewController` and `Shot`; kept `PRE-INFUSION` / `EXTRACTION` breakdown visible throughout `countdown`, `preInfusion`, `extraction`, and `completed`; updated offline hint to explicitly state automatic first-drip detection is unavailable; refreshed clean `Crema-ios-source-v19.zip`. |
 | v20 | 1.19.0 | 20 | `D:\Crema\Crema-v20.apk` | Smart Pre-infusion Timer rule + 5-column Metrics Summary Bar on restored v13 UI: `TOTAL TIME` now strictly equals `T2 - T1` (same as Extraction Time) and stays at `00:00.0` during `ARMED`, `COUNTDOWN` (`2 / 3 / 5 s`), and `PRE_INFUSION` until confirmed First Drip from the Bluetooth Scale; added `PRE-INFUSION` column into the single-row Metrics Summary Bar (`SCALE \| PRE-INFUSION \| YIELD \| AVG FLOW \| TARGET`) with tabular figures, top-aligned labels and fixed `19 px` value box; saved `countdownSeconds`, `scaleName`, and `scaleId` in `Shot` JSON (backward compatible); aligned `ResultScreen` curve X-axis corner label with `preInfusionSeconds + duration` while keeping hero `TOTAL TIME` as `T2 - T1`. |
 | v21 | 1.19.1 | 21 | `D:\Crema\Crema-v21.apk` | Fixed the iOS Bluetooth bug where the Connect scale sheet reported `Bluetooth is off` even with Bluetooth enabled. `ScaleController.scan()` now waits for `FlutterBluePlus.adapterState` to report a settled state (up to 6 s) instead of reading `adapterStateNow` immediately while iOS still reports `unknown`; distinguishes starting up, permission required, unavailable and off; added Thai translations and 6 unit tests (`112` tests passing, `flutter analyze` clean). Android APK built; rebuild `ios-unsigned` on Codemagic and install the new IPA with Sideloadly for iOS. |
+| v22 | 1.20.0 | 22 | `D:\Crema\Crema-v22.apk` | Changed the app identity: Android `applicationId` / `namespace`, Kotlin package, iOS `PRODUCT_BUNDLE_IDENTIFIER` (Runner + RunnerTests) and Codemagic `bundle_identifier` moved from `com.brewlabs.crema` to `com.thanawutwongkongkeaw.crema`; bumped to `1.20.0+22`, updated settings version label, docs, README and tests. Because the Bundle ID changed, v22 is a separate app from v21 (uninstall v21 first; old in-app history is not transferred). Android APK built; for iOS rebuild `ios-unsigned` on Codemagic and reinstall with Sideloadly. |
 
 ## SHA-256
 
@@ -47,25 +48,29 @@ Builds are versioned and never overwrite earlier APKs.
 - v19 (`Crema-v19.apk`): `FC9FDBA6492A588B27E432CC500070DE70DE3E52B7CA700D90EA89E3D62B00D5`
 - v20 (`Crema-v20.apk`): `18D6EF7D2804BD3E24217BD675BF35E890A77D55E66E3B6F15722B4576C6C9C3`
 - v21 (`Crema-v21.apk`): `02BBE19082C629957F5F6956031AA9951AE3C903F053AE0B85287C4CB050676A`
+- v22 (`Crema-v22.apk`): `26560C4DF1E4C19FBFBD2EFED956C9D42E938AA2C639AFFED73580E8781383CF`
 
 ## Naming for the next builds
 
-- v21 is the Bluetooth adapter-state hotfix (`1.19.1+21`); Android APK and iOS source are ready.
-- v22: bump `version` in `app/pubspec.yaml` to `1.20.0+22`, build, then copy the APK to `D:\Crema\Crema-v22.apk`.
-- Keep every previous APK in place. Do not overwrite `Crema-1.0.0.apk`, `Crema-v2.apk` through `Crema-v11.apk`, `Crema-v13.apk` through `Crema-v21.apk`.
+- v21 was the Bluetooth adapter-state hotfix (`1.19.1+21`) under Bundle ID `com.brewlabs.crema`.
+- v22 is the Bundle ID change (`1.20.0+22`) to `com.thanawutwongkongkeaw.crema`; APK and iOS source are ready.
+- v23: bump `version` in `app/pubspec.yaml` to `1.21.0+23`, build, then copy the APK to `D:\Crema\Crema-v23.apk`.
+- Keep every previous APK in place. Do not overwrite `Crema-1.0.0.apk`, `Crema-v2.apk` through `Crema-v11.apk`, `Crema-v13.apk` through `Crema-v22.apk`.
 - Update the version string in `app/lib/screens/settings_screen.dart` as well.
 - v12 was cancelled by the user (the one-screen compact layout was not wanted) and is not kept.
 
 ## iOS (IPA)
 
-- iOS builds need macOS + Xcode; see `docs/ios-build.md`. This workstation is Windows, so `flutter build ipa` cannot run here (`flutter build` only offers Android/Windows/web targets on Windows); no IPA was produced locally for v13 or v18–v21.
+- iOS builds need macOS + Xcode; see `docs/ios-build.md`. This workstation is Windows, so `flutter build ipa` cannot run here (`flutter build` only offers Android/Windows/web targets on Windows); no IPA was produced locally for v13 or v18–v22.
 - v20 unsigned IPA was built by Codemagic `ios-unsigned` (`Crema-unsigned.ipa`, `10,721,337` bytes, SHA-256 `8BEACAB35F050451D58C78B823B36FA73F373626E980E0E9DDED5FA919515FD1`) and installed on the iPhone with Sideloadly.
-- v21 (current, `1.19.1+21`): Bluetooth adapter-state fix verified with `flutter analyze` and `flutter test` (112 tests). Android APK `Crema-v21.apk` is built; for iOS rebuild `ios-unsigned` on Codemagic from this commit, download the new `Crema-unsigned.ipa`, then install it with Sideloadly to replace v20 on the iPhone.
+- v21 (`1.19.1+21`): Bluetooth adapter-state fix verified with `flutter analyze` and `flutter test` (112 tests); Android APK `Crema-v21.apk` built.
+- v22 (current, `1.20.0+22`): Bundle ID `com.thanawutwongkongkeaw.crema`; verified with `flutter analyze` and `flutter test` (112 tests). Android APK `Crema-v22.apk` is built; for iOS rebuild `ios-unsigned` on Codemagic from this commit, download the new `Crema-unsigned.ipa`, then install it with Sideloadly (uninstall v21 first because the Bundle ID changed).
 - Clean iOS source archive (`Crema-ios-source-v13.zip`): `E86533F6BDED064C5E35CC2C196E07F8DE24964A1444D2F953BC85B0A2B75E67`
 - Clean iOS source archive (`Crema-ios-source-v18.zip`): `533FD4067EF87DA587D2F839FB0FCA3D5B6CDDF51B0BC21A1B3C00ED562A4689` (`7,511,371` bytes)
 - Clean iOS source archive (`Crema-ios-source-v19.zip`): `46A0FD3E919D5FC205CF41AFC0A3333F06AD5BD347D60D91296C1ACF7E1F2D23` (`7,606,392` bytes)
 - Clean iOS source archive (`Crema-ios-source-v20.zip`): `ACD3120BE6D143D063B3C4145D4465D9FC6A6A8DB6CB1719BDD4A498DAE6D946` (`5,175,549` bytes) — version `1.19.0+20`, ready for Codemagic or a Mac.
 - Clean iOS source archive (`Crema-ios-source-v21.zip`): `797F188EDBA23C9BA48B3BB7C3498B2863FFCEFBFFADF7918D8A7F04B48524DB` (`5,177,312` bytes) — version `1.19.1+21`, iOS Bluetooth fix.
+- Clean iOS source archive (`Crema-ios-source-v22.zip`): `D626A1E3698740A5A597407116A69179A0B1973CF540C2B2A1D1892325569AF3` (`5,177,269` bytes) — version `1.20.0+22`, Bundle ID `com.thanawutwongkongkeaw.crema`.
 
 ## Preview images
 
