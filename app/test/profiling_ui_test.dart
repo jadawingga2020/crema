@@ -258,7 +258,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('settings edits the profile, persists it and shows version v24', (
+  testWidgets('settings edits the profile, persists it and shows version v26', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -274,7 +274,7 @@ void main() {
 
     await tester.pumpWidget(_wrap(deps, Scaffold(body: SettingsScreen())));
     await tester.pumpAndSettle();
-    expect(find.text('Crema 1.22.0 · v24'), findsOneWidget);
+    expect(find.text('Crema 1.24.0 · v26'), findsOneWidget);
     expect(find.text('Extraction profile'), findsOneWidget);
     expect(find.textContaining('main 2.00 g/s'), findsOneWidget);
 

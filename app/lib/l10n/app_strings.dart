@@ -281,6 +281,60 @@ class AppStrings {
   String get languageEnglish => _t('English', 'อังกฤษ');
   String get languageThai => _t('Thai', 'ไทย');
 
+  // ------------------------------------------------------------------- updates
+
+  String get sectionUpdates => _t('Updates', 'อัปเดตแอป');
+  String updateCurrentVersion(String version) =>
+      _t('Installed · $version', 'ติดตั้งอยู่ · $version');
+  String get updateCheckButton => _t('Check for updates', 'ตรวจสอบอัปเดต');
+  String get updateChecking =>
+      _t('Checking for updates…', 'กำลังตรวจสอบอัปเดต…');
+  String get updateUpToDate =>
+      _t('You are on the latest version', 'คุณใช้เวอร์ชันล่าสุดแล้ว');
+  String updateAvailableTitle(String version) =>
+      _t('Update available · $version', 'มีอัปเดต · $version');
+  String updateAvailableSubtitle(String version) => _t(
+    'Version $version is ready to install',
+    'เวอร์ชัน $version พร้อมติดตั้งแล้ว',
+  );
+  String updateSize(String size) =>
+      _t('Download · $size', 'ดาวน์โหลด · $size');
+  String get updateAndroidNote => _t(
+    'Download the APK inside Crema, then confirm the Android installer.',
+    'ดาวน์โหลด APK ภายใน Crema แล้วยืนยันตัวติดตั้ง Android',
+  );
+  String get updateIOSNote => _t(
+    'On iPhone, open the release page to download the new IPA and install it with Sideloadly or TestFlight.',
+    'บน iPhone ให้เปิดหน้า Release เพื่อดาวน์โหลด IPA ใหม่ แล้วติดตั้งด้วย Sideloadly หรือ TestFlight',
+  );
+  String updateDownloadButton(String version) =>
+      _t('Update to $version', 'อัปเดตเป็น $version');
+  String get updateOpenReleaseButton =>
+      _t('Open release page', 'เปิดหน้า Release');
+  String updateDownloading(double percent) => _t(
+    'Downloading… ${percent.round()}%',
+    'กำลังดาวน์โหลด… ${percent.round()}%',
+  );
+  String get updateReadyToInstall =>
+      _t('Downloaded · ready to install', 'ดาวน์โหลดแล้ว · พร้อมติดตั้ง');
+  String get updateInstallButton => _t('Install update', 'ติดตั้งอัปเดต');
+  String get updatePermissionRequired => _t(
+    'Allow Crema to install unknown apps, then return and tap Install.',
+    'อนุญาตให้ Crema ติดตั้งแอปจากแหล่งอื่น แล้วกลับมากดติดตั้ง',
+  );
+  String get updateOpenSettingsButton =>
+      _t('Open install settings', 'เปิดการตั้งค่าการติดตั้ง');
+  String get updateInstallPrompted => _t(
+    'Follow the system installer to finish updating.',
+    'ทำตามตัวติดตั้งของระบบเพื่ออัปเดตให้เสร็จ',
+  );
+  String get updateLater => _t('Later', 'ไว้ทีหลัง');
+  String get updateHide => _t('Hide', 'ซ่อน');
+  String get updateClose => _t('Close', 'ปิด');
+  String updateError(String details) =>
+      _t('Update failed: $details', 'อัปเดตไม่สำเร็จ: $details');
+  String get updateRetry => _t('Try again', 'ลองอีกครั้ง');
+
   String get clearHistoryTitle => _t('Clear history?', 'ล้างประวัติ?');
   String get clearHistoryBody => _t(
     'This removes every saved shot from this device. It cannot be undone.',

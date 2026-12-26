@@ -9,6 +9,7 @@ import '../services/ble/scale_controller.dart';
 import '../services/shot_repository.dart';
 import '../services/voice_assistant.dart';
 import '../state/brew_controller.dart';
+import '../state/update_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_card.dart';
 import 'connect_sheet.dart';
@@ -24,6 +25,7 @@ class SettingsScreen extends StatelessWidget {
     final brew = context.watch<BrewController>();
     final repo = context.watch<ShotRepository>();
     final voice = context.watch<VoiceAssistant?>();
+    final update = context.watch<UpdateController?>();
     final s = context.strings;
     final locale = LocaleScope.maybeOf(context);
 
@@ -290,6 +292,12 @@ class SettingsScreen extends StatelessWidget {
                   ? null
                   : (language) => locale.setLanguage(language),
             ),
+            if (update != null) ...[
+              const SizedBox(height: 20),
+              SectionLabel(s.sectionUpdates),
+              const SizedBox(height: 9),
+              _UpdateCard(update: update),
+            ],
             const SizedBox(height: 20),
             SectionLabel(s.sectionData),
             const SizedBox(height: 9),
@@ -333,7 +341,7 @@ class SettingsScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    'Crema 1.22.0 · v24',
+                    'Crema 1.24.0 · v26',
                     style: AppType.caption.copyWith(fontSize: 11),
                   ),
                   const SizedBox(height: 3),
@@ -954,6 +962,242 @@ class _VoiceAssistantCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _UpdateCard extends StatelessWidget {
+  const _UpdateCard({required this.update});
+
+  final UpdateController update;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final status = update.status;
+    final info = update.availableUpdate;
+    final version = info?.versionLabel;
+    final percent = ((update.progress ?? 0) * 100).round();
+
+    String title;
+    String subtitle;
+    String? note;
+    Color titleColor = AppColors.cream;
+
+    switch (status) {
+      case UpdateStatus.idle:
+        title = s.updateCurrentVersion(update.currentDisplayVersion);
+        subtitle = update.isAndroid ? s.updateAndroidNote : s.updateIOSNote;
+      case UpdateStatus.checking:
+        title = s.updateChecking;
+        subtitle = s.updateCurrentVersion(update.currentDisplayVersion);
+      case UpdateStatus.upToDate:
+        title = s.updateUpToDate;
+        subtitle = s.updateCurrentVersion(update.currentDisplayVersion);
+      case UpdateStatus.available:
+        title = s.updateAvailableTitle(version ?? '');
+        subtitle = s.updateAvailableSubtitle(version ?? '');
+        titleColor = AppColors.amberSoft;
+        final size = _formatUpdateBytes(info?.apkSize);
+        if (update.isAndroid) {
+          note = size == null
+              ? s.updateAndroidNote
+              : '${s.updateSize(size)} · ${s.updateAndroidNote}';
+        } else {
+          note = s.updateIOSNote;
+        }
+      case UpdateStatus.downloading:
+        title = s.updateDownloading(percent.toDouble());
+        subtitle = s.updateAvailableSubtitle(version ?? '');
+        titleColor = AppColors.amberSoft;
+      case UpdateStatus.readyToInstall:
+        title = s.updateReadyToInstall;
+        subtitle = s.updateAvailableSubtitle(version ?? '');
+        titleColor = AppColors.amberSoft;
+      case UpdateStatus.permissionRequired:
+        title = s.updatePermissionRequired;
+        subtitle = s.updateAvailableSubtitle(version ?? '');
+        titleColor = AppColors.warn;
+      case UpdateStatus.installPrompted:
+        title = s.updateInstallPrompted;
+        subtitle = s.updateAvailableSubtitle(version ?? '');
+        titleColor = AppColors.good;
+      case UpdateStatus.error:
+        title = s.updateError(update.errorMessage ?? '');
+        subtitle = s.updateCurrentVersion(update.currentDisplayVersion);
+        titleColor = AppColors.bad;
+    }
+
+    return GlassCard(
+      key: const ValueKey('settings-update-card'),
+      padding: const EdgeInsets.all(15),
+      radius: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.amber.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(
+                    color: AppColors.amber.withValues(alpha: 0.18),
+                  ),
+                ),
+                child: const Icon(
+                  LucideIcons.refreshCw,
+                  size: 17,
+                  color: AppColors.amberSoft,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppType.body.copyWith(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: titleColor,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: AppType.caption.copyWith(
+                        fontSize: 10.5,
+                        color: AppColors.textMuted,
+                      ),
+                    ),
+                    if (note != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        note,
+                        style: AppType.caption.copyWith(
+                          fontSize: 10.5,
+                          color: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (status == UpdateStatus.downloading) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                key: const ValueKey('settings-update-progress'),
+                value: update.progress?.clamp(0.0, 1.0).toDouble(),
+                minHeight: 6,
+                backgroundColor: AppColors.white12,
+                valueColor: const AlwaysStoppedAnimation(AppColors.amber),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          _UpdateAction(update: update),
+        ],
+      ),
+    );
+  }
+}
+
+class _UpdateAction extends StatelessWidget {
+  const _UpdateAction({required this.update});
+
+  final UpdateController update;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final status = update.status;
+    final version = update.availableUpdate?.versionLabel ?? '';
+    final percent = ((update.progress ?? 0) * 100).round();
+
+    switch (status) {
+      case UpdateStatus.idle:
+      case UpdateStatus.upToDate:
+        return _ActionPill(
+          key: const ValueKey('settings-update-primary'),
+          label: s.updateCheckButton,
+          icon: LucideIcons.refreshCw,
+          onTap: update.checkForUpdate,
+        );
+      case UpdateStatus.error:
+        return _ActionPill(
+          key: const ValueKey('settings-update-primary'),
+          label: s.updateRetry,
+          icon: LucideIcons.refreshCw,
+          onTap: () {
+            if (update.downloadedPath != null &&
+                update.availableUpdate != null) {
+              update.installDownloaded();
+            } else {
+              update.checkForUpdate();
+            }
+          },
+        );
+      case UpdateStatus.checking:
+        return _ActionPill(
+          key: const ValueKey('settings-update-primary'),
+          label: s.updateChecking,
+          icon: LucideIcons.refreshCw,
+          onTap: () {},
+        );
+      case UpdateStatus.available:
+        return _ActionPill(
+          key: const ValueKey('settings-update-primary'),
+          label: update.isAndroid
+              ? s.updateDownloadButton(version)
+              : s.updateOpenReleaseButton,
+          icon: LucideIcons.download,
+          onTap: update.isAndroid
+              ? update.downloadAndInstall
+              : update.openReleasePage,
+        );
+      case UpdateStatus.downloading:
+        return _ActionPill(
+          key: const ValueKey('settings-update-primary'),
+          label: s.updateDownloading(percent.toDouble()),
+          icon: LucideIcons.download,
+          onTap: () {},
+        );
+      case UpdateStatus.readyToInstall:
+        return _ActionPill(
+          key: const ValueKey('settings-update-primary'),
+          label: s.updateInstallButton,
+          icon: LucideIcons.download,
+          onTap: update.installDownloaded,
+        );
+      case UpdateStatus.permissionRequired:
+        return _ActionPill(
+          key: const ValueKey('settings-update-primary'),
+          label: s.updateOpenSettingsButton,
+          icon: LucideIcons.download,
+          onTap: update.openInstallPermissionSettings,
+        );
+      case UpdateStatus.installPrompted:
+        return _ActionPill(
+          key: const ValueKey('settings-update-primary'),
+          label: s.updateCheckButton,
+          icon: LucideIcons.refreshCw,
+          onTap: update.checkForUpdate,
+        );
+    }
+  }
+}
+
+String? _formatUpdateBytes(int? bytes) {
+  if (bytes == null || bytes <= 0) return null;
+  final mb = bytes / (1024 * 1024);
+  return '${mb.toStringAsFixed(1)} MB';
 }
 
 class _DiagnosticsCard extends StatelessWidget {
