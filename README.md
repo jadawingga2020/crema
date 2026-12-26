@@ -2,7 +2,7 @@
 
 **แอปจับเวลาและวิเคราะห์การสกัด Espresso ที่ทำงานร่วมกับ Bluetooth Scale แบบเรียลไทม์**
 
-![Version](https://img.shields.io/badge/version-1.20.0%20v22-C87941)
+![Version](https://img.shields.io/badge/version-1.22.0%20v24-C87941)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-1F1B18)
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.3-02569B?logo=flutter&logoColor=white)
 
@@ -14,16 +14,16 @@ CREMA เกิดจากความอยากสร้างเครื�
 
 | แพลตฟอร์ม | ไฟล์ | เวอร์ชัน | หมายเหตุ |
 | --- | --- | --- | --- |
-| **Android 7.0+** | [**Crema-v22.apk**](https://github.com/jadawingga2020/crema/releases/latest) | 1.20.0 (v22) | ~54 MB ติดตั้งได้ทันที |
-| **iOS 15.0+** | build เอง (IPA unsigned) | 1.20.0 (v22) | ดู [docs/ios-build.md](docs/ios-build.md) |
+| **Android 7.0+** | [**Crema-v24.apk**](https://github.com/jadawingga2020/crema/releases/latest) | 1.22.0 (v24) | ~53.1 MB ติดตั้งได้ทันที |
+| **iOS 15.0+** | build เอง (IPA unsigned) | 1.22.0 (v24) | ดู [docs/ios-build.md](docs/ios-build.md) |
 
 > ดาวน์โหลดเวอร์ชันล่าสุดได้ที่หน้า **[Releases](https://github.com/jadawingga2020/crema/releases/latest)**
 
-> **เปลี่ยน Bundle ID ใน v22:** จาก `com.brewlabs.crema` เป็น `com.thanawutwongkongkeaw.crema` — หากเคยติดตั้ง v21 ไว้ ให้ถอนแอปเดิมก่อนติดตั้ง v22 เพราะระบบจะมองเป็นคนละแอป และประวัติช็อตเดิมจะไม่ย้ายมา
+> **เปลี่ยน Bundle ID ใน v22:** จาก `com.brewlabs.crema` เป็น `com.thanawutwongkongkeaw.crema` — หากเคยติดตั้ง v21 ไว้ ให้ถอนแอปเดิมก่อนติดตั้ง v22 ขึ้นไป เพราะระบบจะมองเป็นคนละแอป และประวัติช็อตเดิมจะไม่ย้ายมา
 
 ### ติดตั้งบน Android
 
-1. ดาวน์โหลดไฟล์ `Crema-v22.apk` จากหน้า Releases
+1. ดาวน์โหลดไฟล์ `Crema-v24.apk` จากหน้า Releases
 2. เปิดไฟล์ที่ดาวน์โหลด แล้วกด **Install**
 3. ถ้าเครื่องถาม ให้อนุญาต **Install unknown apps** สำหรับแอปที่ใช้เปิดไฟล์ (เช่น Chrome หรือ Files)
 4. เปิดแอป CREMA แล้วอนุญาตสิทธิ์ **Bluetooth** (และ **Location** สำหรับ Android 11 ลงมา)
@@ -52,6 +52,8 @@ CREMA ทำงานบน iOS ได้ แต่ไฟล์ IPA ต้อง
 | **Real-time Extraction Graph** | กราฟ Weight และ Flow Rate แบบเรียลไทม์ พร้อม Target Range, First Drip marker, ซูม/เลื่อน และ tooltip |
 | **Shot Analysis** | วิเคราะห์ความเร็วการไหล เวลา Yield และ Ratio พร้อมช่วยแนะนำการปรับสูตร |
 | **Shot History** | บันทึกประวัติการสกัดไว้ในเครื่อง เปรียบเทียบช็อตและเปิดดูกราฟย้อนหลังได้ |
+| **Shot Comparison** | เลือกช็อต A/B จากประวัติจริง สลับ A/B เปรียบเทียบ 7 เมตริกพร้อมผลต่าง B − A เปิดกราฟ Weight/Flow ซ้อนทับ (เปิด/ปิดเส้น A/B และแตะ/ลากดูค่าจริงตามเวลา) ดูโน้ตและแท็กชิมเคียงข้างกัน บันทึกโน้ตข้อสรุป/Favorite และส่งออกรายงาน |
+| **Voice Assistant** | ผู้ช่วยเสียงไทย/อังกฤษด้วย TTS ของเครื่อง (เลือกเสียงผู้หญิงอัตโนมัติถ้ามี) แจ้งเตือน Start, Pre-infusion, First Drip, Stop และบันทึกสำเร็จ พร้อมหน้าตั้งค่าความเร็ว/ความดัง/เหตุการณ์ และปุ่มทดสอบเสียง |
 | **Extraction Lab** | วิเคราะห์เชิงลึกแบบ 5 phase (Pre-infusion → Pressure Build-up → Main Extraction → Declining Flow → Complete) พร้อม metrics และ phase breakdown |
 | **Recipe / Profile** | ตั้ง Dose, Brew Ratio, Target Yield, Flow Window และค่าคาดหวังของแต่ละช่วงการสกัด |
 | **Thai / English** | สลับภาษาไทย–อังกฤษได้ในแอป |
@@ -64,6 +66,10 @@ CREMA ทำงานบน iOS ได้ แต่ไฟล์ IPA ต้อง
 | Home | Live Shot | Extraction Graph |
 | --- | --- | --- |
 | <img src="docs/screenshots/v13-home-idle.png" width="240" alt="CREMA home idle"> | <img src="docs/screenshots/v13-home-live.png" width="240" alt="CREMA live shot"> | <img src="docs/screenshots/v13-home-graph.png" width="240" alt="CREMA extraction graph"> |
+
+**Shot Comparison (v23)** — rendered preview:
+
+<img src="docs/screenshots/v23-shot-comparison.png" width="720" alt="CREMA v23 Shot Comparison">
 
 ---
 
@@ -109,7 +115,7 @@ Crema/
 │  │  ├─ models/           # Shot, ExtractionProfile, TimeSeries
 │  │  ├─ widgets/          # Graph, cards, controls
 │  │  └─ l10n/             # ไทย / อังกฤษ
-│  ├─ test/                # 112 tests
+│  ├─ test/                # 139 tests
 │  ├─ android/
 │  └─ ios/
 ├─ docs/                   # เอกสาร build, protocol, release notes
@@ -131,7 +137,7 @@ flutter build apk --release
 
 - **Android:** ต้องมี JDK 21 และ Android SDK — ไฟล์ APK จะอยู่ที่ `app/build/app/outputs/flutter-apk/app-release.apk`
 - **iOS:** ต้องใช้ macOS + Xcode หรือ build ผ่าน Codemagic workflow `ios-unsigned` (ดู [docs/ios-build.md](docs/ios-build.md))
-- **เวอร์ชัน:** แก้ที่ `app/pubspec.yaml` (`version: 1.20.0+22`) และข้อความใน `app/lib/screens/settings_screen.dart`
+- **เวอร์ชัน:** แก้ที่ `app/pubspec.yaml` (`version: 1.22.0+24`) และข้อความใน `app/lib/screens/settings_screen.dart`
 
 ---
 
@@ -139,6 +145,8 @@ flutter build apk --release
 
 | Build | Version | สรุป |
 | --- | --- | --- |
+| v24 | 1.22.0 | เพิ่ม Voice Assistant (TTS ไทย/อังกฤษ เลือกเสียงผู้หญิงอัตโนมัติ + Settings + ปุ่มทดสอบเสียง), อัปเดตไอคอนใหม่พื้นดำ `#000000` ครบทุกขนาด และเติม Shot Comparison (Swap A/B, เปิด/ปิดเส้นกราฟ, แตะ/ลากดูค่าจริง, Comparison Note) |
+| v23 | 1.21.0 | เพิ่มหน้า Shot Comparison จากประวัติช็อตจริง: เลือก A/B, เมตริก + ผลต่าง B − A, กราฟ Weight/Flow ซ้อนทับ, โน้ต/แท็ก, Favorite และส่งออกรายงาน |
 | v22 | 1.20.0 | เปลี่ยน Bundle ID เป็น `com.thanawutwongkongkeaw.crema` (แอปตัวตนใหม่) + อัปเดตเอกสาร |
 | v21 | 1.19.1 | แก้บัค iOS ที่แจ้ง `Bluetooth is off` ทั้งที่เปิด Bluetooth อยู่ |
 | v20 | 1.19.0 | Smart Pre-infusion Timer + Metrics Summary Bar 5 คอลัมน์ |
@@ -146,17 +154,17 @@ flutter build apk --release
 
 ดูรายละเอียดทั้งหมดได้ที่ [docs/releases.md](docs/releases.md)
 
-### SHA-256 ของ APK v22
+### SHA-256 ของ APK v24
 
 ```text
-26560C4DF1E4C19FBFBD2EFED956C9D42E938AA2C639AFFED73580E8781383CF
+A53AB8EEDBE364CD2D44CA8ED1B7A43534A262F29D752CC2D0390438D27955F2
 ```
 
 ---
 
 ## English summary
 
-CREMA is a Flutter-based espresso companion for Android and iOS. It connects to BLE coffee scales for real-time weight, detects the first drip to start extraction timing automatically, supports smart pre-infusion with a 2/3/5-second countdown, auto start/stop, a real-time weight and flow graph, shot analysis with recipe suggestions, local shot history, and a five-phase Extraction Lab. The UI is available in Thai and English, and a demo mode lets you explore the app without a scale.
+CREMA is a Flutter-based espresso companion for Android and iOS. It connects to BLE coffee scales for real-time weight, detects the first drip to start extraction timing automatically, supports smart pre-infusion with a 2/3/5-second countdown, auto start/stop, a real-time weight and flow graph, shot analysis with recipe suggestions, local shot history, a Thai/English device-TTS Voice Assistant with configurable event cues and test button, side-by-side Shot Comparison built from saved shots (metrics, B − A differences, swap A/B, interactive overlay graph with legend toggles and tap/drag inspection, notes, favorite and text report export), and a five-phase Extraction Lab. The UI is available in Thai and English, and a demo mode lets you explore the app without a scale.
 
 ---
 

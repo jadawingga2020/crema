@@ -25,6 +25,8 @@ Builds are versioned and never overwrite earlier APKs.
 | v20 | 1.19.0 | 20 | `D:\Crema\Crema-v20.apk` | Smart Pre-infusion Timer rule + 5-column Metrics Summary Bar on restored v13 UI: `TOTAL TIME` now strictly equals `T2 - T1` (same as Extraction Time) and stays at `00:00.0` during `ARMED`, `COUNTDOWN` (`2 / 3 / 5 s`), and `PRE_INFUSION` until confirmed First Drip from the Bluetooth Scale; added `PRE-INFUSION` column into the single-row Metrics Summary Bar (`SCALE \| PRE-INFUSION \| YIELD \| AVG FLOW \| TARGET`) with tabular figures, top-aligned labels and fixed `19 px` value box; saved `countdownSeconds`, `scaleName`, and `scaleId` in `Shot` JSON (backward compatible); aligned `ResultScreen` curve X-axis corner label with `preInfusionSeconds + duration` while keeping hero `TOTAL TIME` as `T2 - T1`. |
 | v21 | 1.19.1 | 21 | `D:\Crema\Crema-v21.apk` | Fixed the iOS Bluetooth bug where the Connect scale sheet reported `Bluetooth is off` even with Bluetooth enabled. `ScaleController.scan()` now waits for `FlutterBluePlus.adapterState` to report a settled state (up to 6 s) instead of reading `adapterStateNow` immediately while iOS still reports `unknown`; distinguishes starting up, permission required, unavailable and off; added Thai translations and 6 unit tests (`112` tests passing, `flutter analyze` clean). Android APK built; rebuild `ios-unsigned` on Codemagic and install the new IPA with Sideloadly for iOS. |
 | v22 | 1.20.0 | 22 | `D:\Crema\Crema-v22.apk` | Changed the app identity: Android `applicationId` / `namespace`, Kotlin package, iOS `PRODUCT_BUNDLE_IDENTIFIER` (Runner + RunnerTests) and Codemagic `bundle_identifier` moved from `com.brewlabs.crema` to `com.thanawutwongkongkeaw.crema`; bumped to `1.20.0+22`, updated settings version label, docs, README and tests. Because the Bundle ID changed, v22 is a separate app from v21 (uninstall v21 first; old in-app history is not transferred). Android APK built; for iOS rebuild `ios-unsigned` on Codemagic and reinstall with Sideloadly. |
+| v23 | 1.21.0 | 23 | `D:\Crema\Crema-v23.apk` | Added **Shot Comparison** (accessible from History) built only from real saved shot data: Shot A/B selection with duplicate-shot blocking; seven metrics (Dose, Yield, Brew Ratio, Pre-infusion, Total Time, Extraction Time, Average Flow) with raw `B − A` differences; overlay graph of saved Weight/Flow samples on a shared time axis (Weight/Flow/Both modes, separate g and g/s axes, confirmed first-drip timestamp alignment with documented fallback warnings and no fake first-drip marker or pressure); side-by-side saved tasting notes and tags; persisted per-shot Favorite; plain-text report export via clipboard; legacy shots show `—` / `Not recorded`. Bumped to `1.21.0+23`, updated settings label, docs, README and added 18 tests (130 total). `flutter analyze` clean, `flutter test` 130 passing, Android release APK built. iOS not built locally (Windows); rebuild `ios-unsigned` on Codemagic. |
+| v24 | 1.22.0 | 24 | `D:\Crema\Crema-v24.apk` | Added **Voice Assistant** using device TTS (`flutter_tts`, Thai/English, auto-prefers female voice when available, `<queries>` `TTS_SERVICE` in `AndroidManifest.xml`, deduplicated once-per-shot cues for Start / Pre-infusion / First Drip / Stop / Shot Saved, persisted Settings card with language, rate, volume, per-event toggles and Test Voice button); bundled new **CREMA icon** across Android/iOS (`#000000` adaptive background + splash); completed **Shot Comparison** interactions (Swap A/B, legend series toggles, tap/drag real-sample inspection with crosshair, persisted Comparison Note, Key Differences summary included in export report). Bumped to `1.22.0+24`, updated settings label, docs, README and tests (`139` passing, `flutter analyze` clean). Android APK installed on S25 Ultra (`SM_S928B`, `R5CX91VP0JJ`) — `com.google.android.tts` bound and connected cleanly with no crashes. iOS not built locally (Windows); rebuild `ios-unsigned` on Codemagic. |
 
 ## SHA-256
 
@@ -49,22 +51,28 @@ Builds are versioned and never overwrite earlier APKs.
 - v20 (`Crema-v20.apk`): `18D6EF7D2804BD3E24217BD675BF35E890A77D55E66E3B6F15722B4576C6C9C3`
 - v21 (`Crema-v21.apk`): `02BBE19082C629957F5F6956031AA9951AE3C903F053AE0B85287C4CB050676A`
 - v22 (`Crema-v22.apk`): `26560C4DF1E4C19FBFBD2EFED956C9D42E938AA2C639AFFED73580E8781383CF`
+- v23 (`Crema-v23.apk`): `6DE8B46469D6682FB5BDFBB819C37D777C7E1B2748335698B7CAA077174FC715` (`57,119,633` bytes)
+- v24 (`Crema-v24.apk`): `A53AB8EEDBE364CD2D44CA8ED1B7A43534A262F29D752CC2D0390438D27955F2` (`55,633,337` bytes)
 
 ## Naming for the next builds
 
 - v21 was the Bluetooth adapter-state hotfix (`1.19.1+21`) under Bundle ID `com.brewlabs.crema`.
-- v22 is the Bundle ID change (`1.20.0+22`) to `com.thanawutwongkongkeaw.crema`; APK and iOS source are ready.
-- v23: bump `version` in `app/pubspec.yaml` to `1.21.0+23`, build, then copy the APK to `D:\Crema\Crema-v23.apk`.
-- Keep every previous APK in place. Do not overwrite `Crema-1.0.0.apk`, `Crema-v2.apk` through `Crema-v11.apk`, `Crema-v13.apk` through `Crema-v22.apk`.
+- v22 was the Bundle ID change (`1.20.0+22`) to `com.thanawutwongkongkeaw.crema`; APK and iOS source are ready.
+- v23 was Shot Comparison (`1.21.0+23`).
+- v24 is Voice Assistant + new icon + enhanced Shot Comparison (`1.22.0+24`); APK is built and published on GitHub Releases. For iOS rebuild `ios-unsigned` on Codemagic from this commit.
+- v25: bump `version` in `app/pubspec.yaml` to `1.23.0+25`, build, then copy the APK to `D:\Crema\Crema-v25.apk`.
+- Keep every previous APK in place. Do not overwrite `Crema-1.0.0.apk`, `Crema-v2.apk` through `Crema-v11.apk`, `Crema-v13.apk` through `Crema-v24.apk`.
 - Update the version string in `app/lib/screens/settings_screen.dart` as well.
 - v12 was cancelled by the user (the one-screen compact layout was not wanted) and is not kept.
 
 ## iOS (IPA)
 
-- iOS builds need macOS + Xcode; see `docs/ios-build.md`. This workstation is Windows, so `flutter build ipa` cannot run here (`flutter build` only offers Android/Windows/web targets on Windows); no IPA was produced locally for v13 or v18–v22.
+- iOS builds need macOS + Xcode; see `docs/ios-build.md`. This workstation is Windows, so `flutter build ipa` cannot run here (`flutter build` only offers Android/Windows/web targets on Windows); no IPA was produced locally for v13 or v18–v24.
 - v20 unsigned IPA was built by Codemagic `ios-unsigned` (`Crema-unsigned.ipa`, `10,721,337` bytes, SHA-256 `8BEACAB35F050451D58C78B823B36FA73F373626E980E0E9DDED5FA919515FD1`) and installed on the iPhone with Sideloadly.
 - v21 (`1.19.1+21`): Bluetooth adapter-state fix verified with `flutter analyze` and `flutter test` (112 tests); Android APK `Crema-v21.apk` built.
-- v22 (current, `1.20.0+22`): Bundle ID `com.thanawutwongkongkeaw.crema`; verified with `flutter analyze` and `flutter test` (112 tests). Android APK `Crema-v22.apk` is built; for iOS rebuild `ios-unsigned` on Codemagic from this commit, download the new `Crema-unsigned.ipa`, then install it with Sideloadly (uninstall v21 first because the Bundle ID changed).
+- v22 (`1.20.0+22`): Bundle ID `com.thanawutwongkongkeaw.crema`; verified with `flutter analyze` and `flutter test` (112 tests). Android APK `Crema-v22.apk` is built; for iOS rebuild `ios-unsigned` on Codemagic from this commit, download the new `Crema-unsigned.ipa`, then install it with Sideloadly (uninstall v21 first because the Bundle ID changed).
+- v23 (`1.21.0+23`): Shot Comparison; verified with `flutter analyze` (clean) and `flutter test` (130 tests). Android APK `Crema-v23.apk` is built.
+- v24 (current, `1.22.0+24`): Voice Assistant + new `#000000` app icon + enhanced Shot Comparison; verified with `flutter analyze` (clean) and `flutter test` (139 tests). Android APK `Crema-v24.apk` is built and installed on S25 Ultra (`SM_S928B`); iOS was not built on this Windows machine — rebuild `ios-unsigned` on Codemagic from this commit and install with Sideloadly.
 - Clean iOS source archive (`Crema-ios-source-v13.zip`): `E86533F6BDED064C5E35CC2C196E07F8DE24964A1444D2F953BC85B0A2B75E67`
 - Clean iOS source archive (`Crema-ios-source-v18.zip`): `533FD4067EF87DA587D2F839FB0FCA3D5B6CDDF51B0BC21A1B3C00ED562A4689` (`7,511,371` bytes)
 - Clean iOS source archive (`Crema-ios-source-v19.zip`): `46A0FD3E919D5FC205CF41AFC0A3333F06AD5BD347D60D91296C1ACF7E1F2D23` (`7,606,392` bytes)
@@ -81,3 +89,5 @@ Builds are versioned and never overwrite earlier APKs.
 - `docs/screenshots/v13-home-idle.png`
 - `docs/screenshots/v13-home-graph.png`
 - `docs/screenshots/v13-home-live.png`
+- `docs/screenshots/v23-shot-comparison.png` (rendered widget preview, v23)
+- `docs/screenshots/v23-shot-comparison-phone.png` (rendered widget preview, v23)

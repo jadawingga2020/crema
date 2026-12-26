@@ -9,6 +9,7 @@ import 'app.dart';
 import 'l10n/app_language.dart';
 import 'services/ble/scale_controller.dart';
 import 'services/shot_repository.dart';
+import 'services/voice_assistant.dart';
 import 'state/brew_controller.dart';
 
 Future<void> main() async {
@@ -19,10 +20,12 @@ Future<void> main() async {
   final scale = ScaleController(prefs: prefs)..init();
   final repository = ShotRepository(prefs);
   await repository.load();
+  final voice = VoiceAssistant(prefs: prefs);
   final brew = BrewController(
     scale: scale,
     repository: repository,
     prefs: prefs,
+    voice: voice,
   );
   final locale = LocaleController(prefs);
 
@@ -31,6 +34,7 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider<ScaleController>.value(value: scale),
         ChangeNotifierProvider<ShotRepository>.value(value: repository),
+        ChangeNotifierProvider<VoiceAssistant>.value(value: voice),
         ChangeNotifierProvider<BrewController>.value(value: brew),
       ],
       child: LocaleScope(

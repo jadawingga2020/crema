@@ -124,6 +124,7 @@ class Shot {
     this.curve = const [],
     this.timeSeries = const [],
     this.demo = false,
+    this.favorite = false,
   });
 
   final String id;
@@ -184,6 +185,10 @@ class Shot {
 
   final bool demo;
 
+  /// User's own favorite mark, chosen in Shot Comparison (or preserved from
+  /// earlier versions). Purely a tasting preference; never derived from data.
+  final bool favorite;
+
   bool get hasTimeSeries => timeSeries.isNotEmpty;
 
   /// Time-series for profiling and graphs. Legacy shots without a stored
@@ -214,6 +219,7 @@ class Shot {
     int? cremaColor,
     List<String>? tastes,
     String? note,
+    bool? favorite,
   }) {
     return Shot(
       id: id,
@@ -243,6 +249,7 @@ class Shot {
       curve: curve,
       timeSeries: timeSeries,
       demo: demo,
+      favorite: favorite ?? this.favorite,
     );
   }
 
@@ -275,6 +282,7 @@ class Shot {
         if (timeSeries.isNotEmpty)
           'timeSeries': timeSeries.map((s) => s.toJson()).toList(),
         'demo': demo,
+        if (favorite) 'favorite': true,
       };
 
   factory Shot.fromJson(Map<String, dynamic> json) {
@@ -311,6 +319,7 @@ class Shot {
       curve: (json['curve'] as List?)?.map(FlowSample.fromJson).toList() ?? const [],
       timeSeries: _parseTimeSeries(json['timeSeries']),
       demo: json['demo'] == true,
+      favorite: json['favorite'] == true,
     );
   }
 

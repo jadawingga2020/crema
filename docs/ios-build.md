@@ -7,7 +7,7 @@ for release builds:
 - Bundle Identifier: `com.thanawutwongkongkeaw.crema`
 - Test Target Bundle ID: `com.thanawutwongkongkeaw.crema.RunnerTests`
 - Display Name: `Crema`
-- App Version / Build Number: read from `app/pubspec.yaml` (`1.20.0+22` for v22)
+- App Version / Build Number: read from `app/pubspec.yaml` (`1.22.0+24` for v24)
 - iOS Deployment Target: `15.0`
 - Flutter / Dart tested on: Flutter `3.50.3` (stable) / Dart `3.14.3`
 - Permissions in `Info.plist`: `NSBluetoothAlwaysUsageDescription`, `NSBluetoothPeripheralUsageDescription`
@@ -29,11 +29,11 @@ for release builds:
    ```
 
    The signed IPA is written to `app/build/ios/ipa/`. Copy the newest `.ipa`
-   to `D:\Crema\Crema-v22.ipa` and record its SHA-256 in `docs/releases.md`.
+   to `D:\Crema\Crema-v24.ipa` and record its SHA-256 in `docs/releases.md`.
 
 ## Option B — Codemagic Cloud CI/CD (no Mac needed)
 
-1. Push this repository (or upload from `D:\Crema\Crema-ios-source-v22.zip`) to
+1. Push this repository (or upload from `D:\Crema\Crema-ios-source-v24.zip`) to
    GitHub / GitLab / Bitbucket.
 2. In Codemagic choose **Add application** and connect the repository.
    Codemagic reads `codemagic.yaml` from the repository root.

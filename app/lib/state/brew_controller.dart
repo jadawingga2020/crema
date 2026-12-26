@@ -14,6 +14,7 @@ import '../models/time_series.dart';
 import '../services/ble/scale_controller.dart';
 import '../services/pressure/pressure_data_source.dart';
 import '../services/shot_repository.dart';
+import '../services/voice_assistant.dart';
 import 'auto_shot_detector.dart';
 
 /// Shot workflow states:
@@ -33,6 +34,7 @@ class BrewController extends ChangeNotifier {
     Stopwatch? watch,
     Stopwatch? phaseWatch,
     PressureDataSource? pressureSource,
+    this.voice,
   }) : _watch = watch ?? Stopwatch(),
        _phaseWatch = phaseWatch ?? Stopwatch(),
        _pressureSource = pressureSource {
@@ -48,6 +50,7 @@ class BrewController extends ChangeNotifier {
   final ShotRepository repository;
   final SharedPreferences prefs;
   final PressureDataSource? _pressureSource;
+  final VoiceAssistant? voice;
 
   static const _kDose = 'crema.dose';
   static const _kRatio = 'crema.ratio';
@@ -455,6 +458,8 @@ class BrewController extends ChangeNotifier {
     _detector.update(scale.grams, at: now, stable: scale.stable);
     _baseline = scale.grams;
     _phaseWatch.start();
+    voice?.resetShot();
+    voice?.onShotEvent(VoiceEvent.start);
     if (_haptics) HapticFeedback.selectionClick();
     _startPhaseTicker();
     notifyListeners();
@@ -482,6 +487,7 @@ class BrewController extends ChangeNotifier {
     _paused = false;
     _scaleLost = false;
     if (scale.isDemo) scale.stopDemoShot();
+    voice?.resetShot();
     _clearRun();
     _recomputeAnalysis();
     if (_haptics) HapticFeedback.selectionClick();
@@ -536,6 +542,7 @@ class BrewController extends ChangeNotifier {
       ),
     );
     _recomputeAnalysis();
+    voice?.resetShot();
     if (_haptics) HapticFeedback.mediumImpact();
     _startShotTicker();
     notifyListeners();
@@ -621,6 +628,7 @@ class BrewController extends ChangeNotifier {
       ),
     );
     _recomputeAnalysis();
+    voice?.onShotEvent(VoiceEvent.preInfusion);
     if (_haptics) HapticFeedback.mediumImpact();
     _startShotTicker();
     notifyListeners();
@@ -643,6 +651,7 @@ class BrewController extends ChangeNotifier {
     _autoStopRefWeight = 0;
     _autoLastGainTotal = _totalNow();
     _autoEndTotal = null;
+    voice?.onShotEvent(VoiceEvent.firstDrip);
     if (_haptics) HapticFeedback.mediumImpact();
     // Count the reading that triggered detection as the first extraction
     // sample so no coffee weight is lost.
@@ -777,6 +786,7 @@ class BrewController extends ChangeNotifier {
     _paused = false;
     _scaleLost = keepScaleLost;
     if (scale.isDemo) scale.stopDemoShot();
+    voice?.resetShot();
     _clearRun();
     _recomputeAnalysis();
     if (_haptics) HapticFeedback.selectionClick();
@@ -1012,10 +1022,12 @@ class BrewController extends ChangeNotifier {
     _pressureReadings.clear();
     _lastShot = shot;
     _smoothedFlow = 0;
+    voice?.onShotEvent(VoiceEvent.stop);
     if (_haptics) HapticFeedback.lightImpact();
     notifyListeners();
 
     await repository.add(shot);
+    voice?.onShotEvent(VoiceEvent.saved);
     if (!_disposed && !_finishedController.isClosed) {
       _finishedController.add(shot);
     }
@@ -1034,6 +1046,7 @@ class BrewController extends ChangeNotifier {
     _paused = false;
     _scaleLost = false;
     if (scale.isDemo) scale.enableDemo();
+    voice?.resetShot();
     _clearRun();
     _recomputeAnalysis();
     notifyListeners();

@@ -339,6 +339,7 @@ class AppStrings {
     'ชงช็อตแรก แล้ว Crema จะเริ่มสร้างประวัติให้คุณ',
   );
   String get pullAShot => _t('Pull a shot', 'เริ่มชง');
+  String get historyCompareShots => _t('Compare shots', 'เปรียบเทียบช็อต');
 
   // -------------------------------------------------------------------- result
 
@@ -756,4 +757,233 @@ class AppStrings {
   String get insightBrewing => _t('AVG BREWING', 'ระยะชงเฉลี่ย');
   String get insightPhaseTarget => _t('PHASES ON TARGET', 'ช่วงที่ได้ตามเป้า');
   String get insightPressure => _t('Pressure', 'ความดัน');
+
+  // ----------------------------------------------------------- shot comparison
+
+  String get comparisonTitle => _t('Shot Comparison', 'เปรียบเทียบช็อต');
+  String get comparisonKicker =>
+      _t('ANALYZE YOUR EXTRACTION', 'วิเคราะห์การสกัดของคุณ');
+  String get comparisonIntro => _t(
+        'Compare two real shots, understand what changed, and refine your next recipe.',
+        'เปรียบเทียบช็อตจริงสองช็อต เข้าใจสิ่งที่เปลี่ยน แล้วปรับสูตรถัดไป',
+      );
+  String get comparisonVersion =>
+      _t('V23 · SHOT COMPARISON', 'V23 · เปรียบเทียบช็อต');
+  String get comparisonBackHistory =>
+      _t('← Shot History', '← ประวัติช็อต');
+  String get comparisonExportReport => _t('Export Report', 'ส่งออกรายงาน');
+  String get comparisonExport => _t('Export Comparison', 'ส่งออกการเปรียบเทียบ');
+
+  String get comparisonSectionSelect =>
+      _t('01 / SELECT SHOTS', '01 / เลือกช็อต');
+  String get comparisonSelectHint => _t(
+        'Choose two shots from your history',
+        'เลือกสองช็อตจากประวัติของคุณ',
+      );
+  String get comparisonShotAReference =>
+      _t('SHOT A · REFERENCE', 'ช็อต A · อ้างอิง');
+  String get comparisonShotBCompare =>
+      _t('SHOT B · COMPARE', 'ช็อต B · เปรียบเทียบ');
+  String get comparisonSelectA => _t('Select Shot A', 'เลือกช็อต A');
+  String get comparisonSelectB => _t('Select Shot B', 'เลือกช็อต B');
+  String get comparisonRecordedShot =>
+      _t('Recorded shot', 'ช็อตที่บันทึก');
+  String get comparisonDemoShot => _t('Demo shot', 'ช็อตเดโม');
+  String get comparisonBeanNotRecorded =>
+      _t('Bean not recorded', 'ไม่ได้บันทึกเมล็ดกาแฟ');
+  String get comparisonDemoScale => _t('Demo scale', 'เครื่องชั่งเดโม');
+  String get comparisonScaleFallback => _t('Scale', 'เครื่องชั่ง');
+
+  String get comparisonNeedTwoTitle =>
+      _t('Two shots needed', 'ต้องมีสองช็อต');
+  String get comparisonNeedTwoBody => _t(
+        'Pull and save at least two shots in Shot History, then come back to compare them.',
+        'ชงและบันทึกอย่างน้อยสองช็อตในประวัติก่อน แล้วค่อยกลับมาเปรียบเทียบ',
+      );
+  String comparisonPickTitle(bool forA) =>
+      forA ? comparisonSelectA : comparisonSelectB;
+  String comparisonAlreadySelected(bool isA) => _t(
+        'Already selected as Shot ${isA ? 'A' : 'B'}',
+        'เลือกเป็นช็อต ${isA ? 'A' : 'B'} อยู่แล้ว',
+      );
+  String get comparisonDifferentShots => _t(
+        'Shot A and Shot B must be different shots.',
+        'ช็อต A และช็อต B ต้องเป็นคนละช็อต',
+      );
+  String get comparisonNoMoreShots => _t(
+        'Save another shot to compare it.',
+        'บันทึกช็อตเพิ่มเพื่อนำมาเปรียบเทียบ',
+      );
+
+  String get comparisonSectionMetrics =>
+      _t('02 / METRICS COMPARISON', '02 / เปรียบเทียบตัวชี้วัด');
+  String get comparisonMetricsHint =>
+      _t('A = reference · B = comparison', 'A = อ้างอิง · B = เปรียบเทียบ');
+  String get comparisonMetricHeader => _t('METRIC', 'ตัวชี้วัด');
+  String get comparisonShotAHeader => _t('SHOT A', 'ช็อต A');
+  String get comparisonShotBHeader => _t('SHOT B', 'ช็อต B');
+  String get comparisonDifferenceHeader => _t('DIFFERENCE', 'ผลต่าง');
+  String get comparisonMetricDose => _t('Dose', 'ปริมาณผง');
+  String get comparisonMetricYield => _t('Yield', 'ปริมาณกาแฟ');
+  String get comparisonMetricRatio => _t('Brew Ratio', 'อัตราส่วนชง');
+  String get comparisonMetricPreInfusion =>
+      _t('Pre-infusion', 'พรีอินฟิวชัน');
+  String get comparisonMetricTotalTime => _t('Total Time', 'เวลารวม');
+  String get comparisonMetricExtractionTime =>
+      _t('Extraction Time', 'เวลาสกัด');
+  String get comparisonMetricAverageFlow =>
+      _t('Average Flow', 'ฟลว์เฉลี่ย');
+
+  String get comparisonSectionGraph =>
+      _t('03 / OVERLAY EXTRACTION GRAPH', '03 / กราฟการสกัดซ้อนทับ');
+  String get comparisonLegendShotA => _t('Shot A', 'ช็อต A');
+  String get comparisonLegendShotB => _t('Shot B', 'ช็อต B');
+  String get comparisonModeWeight => _t('Weight', 'น้ำหนัก');
+  String get comparisonModeFlow => _t('Flow', 'ฟลว์');
+  String get comparisonModeBoth => _t('Both', 'ทั้งคู่');
+  String get comparisonAxisWeight => _t('Weight (g)', 'น้ำหนัก (g)');
+  String get comparisonAxisFlow => _t('Flow (g/s)', 'ฟลว์ (g/s)');
+  String get comparisonAxisPressure => _t('Pressure (bar)', 'ความดัน (bar)');
+  String get comparisonGraphNoteFirstDripTimestamp => _t(
+        'Shared time axis · aligned to confirmed first drip timestamp (0 s)',
+        'แกนเวลาร่วม · จัดแนวกับเวลาหยดแรกที่ยืนยันแล้ว (0 วิ)',
+      );
+  String get comparisonGraphNoteFirstDripElapsed => _t(
+        'Shared time axis · first-drip timestamp missing, aligned by recorded pre-infusion duration',
+        'แกนเวลาร่วม · ไม่มีเวลาหยดแรก จัดแนวด้วยระยะพรีอินฟิวชันที่บันทึกไว้',
+      );
+  String get comparisonGraphNoteShotStart => _t(
+        'Shared time axis · first drip not recorded, aligned to shot start',
+        'แกนเวลาร่วม · ไม่ได้บันทึกหยดแรก จัดแนวกับจุดเริ่มช็อต',
+      );
+  String get comparisonGraphNoteMixed => _t(
+        'Shared time axis · alignment differs between shots',
+        'แกนเวลาร่วม · การจัดแนวของสองช็อตไม่เหมือนกัน',
+      );
+  String get comparisonGraphNoInterpolation => _t(
+        'Saved samples only · no interpolated data',
+        'เฉพาะข้อมูลที่บันทึก · ไม่มีการสร้างข้อมูลแทรก',
+      );
+  String get comparisonGraphEmptyTitle =>
+      _t('No graph samples recorded', 'ไม่มีข้อมูลกราฟที่บันทึกไว้');
+  String get comparisonGraphEmptyBody => _t(
+        'These shots were saved without weight or flow samples.',
+        'ช็อตเหล่านี้ถูกบันทึกโดยไม่มีข้อมูลน้ำหนักหรือฟลว์',
+      );
+  String comparisonGraphMissingShot(bool isA) => _t(
+        'Shot ${isA ? 'A' : 'B'} has no graph samples',
+        'ช็อต ${isA ? 'A' : 'B'} ไม่มีข้อมูลกราฟ',
+      );
+  String get comparisonFirstDripLabel => _t('FIRST DRIP', 'หยดแรก');
+  String comparisonGraphSamples(int count) => _t(
+        '$count samples',
+        '$count ตัวอย่าง',
+      );
+  String get comparisonPressureRecorded =>
+      _t('Pressure (real sensor)', 'ความดัน (เซ็นเซอร์จริง)');
+
+  String get comparisonSectionTasting =>
+      _t('04 / TASTING NOTES', '04 / บันทึกรสชาติ');
+  String get comparisonTastingHint =>
+      _t('User-entered notes', 'บันทึกโดยผู้ใช้');
+  String get comparisonNoNote => _t('No note recorded', 'ไม่ได้บันทึกโน้ต');
+  String get comparisonNoTags =>
+      _t('No flavor tags recorded', 'ไม่ได้บันทึกแท็กรสชาติ');
+
+  String get comparisonSectionConclusion =>
+      _t('05 / YOUR CONCLUSION', '05 / ข้อสรุปของคุณ');
+  String get comparisonSectionExport =>
+      _t('06 / EXPORT COMPARISON', '06 / ส่งออกการเปรียบเทียบ');
+  String get comparisonExportHint => _t(
+        'Creates a plain-text report from these saved shots and your favorite choice.',
+        'สร้างรายงานข้อความจากช็อตที่บันทึกและรายการโปรดของคุณ',
+      );
+  String get comparisonErrorTitle =>
+      _t('Comparison could not be built', 'ไม่สามารถสร้างการเปรียบเทียบได้');
+  String get comparisonErrorBody => _t(
+        'The saved shot data could not be read for this view. Your history was not changed.',
+        'ไม่สามารถอ่านข้อมูลช็อตที่บันทึกไว้สำหรับหน้านี้ได้ ประวัติของคุณไม่ถูกเปลี่ยนแปลง',
+      );
+  String get comparisonExportFailed =>
+      _t('Could not copy the comparison report', 'ไม่สามารถคัดลอกรายงานการเปรียบเทียบได้');
+  String comparisonFavoriteRemoved(bool isA) => _t(
+        'Shot ${isA ? 'A' : 'B'} removed from favorites',
+        'นำช็อต ${isA ? 'A' : 'B'} ออกจากรายการโปรดแล้ว',
+      );
+  String get comparisonAxisTime => _t('Time (s)', 'เวลา (วิ)');
+  String get comparisonConclusionBody => _t(
+        'Choose which shot you prefer based on your own tasting. Numeric differences describe the extraction; they do not determine which coffee tastes best.',
+        'เลือกช็อตที่คุณชอบจากรสชาติของคุณเอง ตัวเลขผลต่างอธิบายการสกัดเท่านั้น ไม่ได้ตัดสินว่ากาแฟใดอร่อยที่สุด',
+      );
+  String comparisonMarkFavorite(bool isA) => _t(
+        '☆ Mark Shot ${isA ? 'A' : 'B'} as Favorite',
+        '☆ ทำเครื่องหมายช็อต ${isA ? 'A' : 'B'} เป็นรายการโปรด',
+      );
+  String comparisonFavoriteSelected(bool isA) => _t(
+        '★ Shot ${isA ? 'A' : 'B'} is Favorite',
+        '★ ช็อต ${isA ? 'A' : 'B'} เป็นรายการโปรด',
+      );
+  String comparisonFavoriteSaved(bool isA) => _t(
+        'Shot ${isA ? 'A' : 'B'} marked as favorite',
+        'ทำเครื่องหมายช็อต ${isA ? 'A' : 'B'} เป็นรายการโปรดแล้ว',
+      );
+  String get comparisonReportCopied =>
+      _t('Comparison report copied', 'คัดลอกรายงานการเปรียบเทียบแล้ว');
+  String get comparisonFooter => _t(
+        'CREMA · MORE THAN JUST A SHOT TIMER · V23',
+        'CREMA · มากกว่าแค่ตัวจับเวลาช็อต · V23',
+      );
+  String get comparisonSwapShots => _t('Swap A / B', 'สลับ A / B');
+  String get comparisonInspectHint => _t(
+        'Tap or drag chart to inspect real values',
+        'แตะหรือลากบนกราฟเพื่อดูค่าจริงตามเวลา',
+      );
+  String comparisonInspectTime(double seconds) => _t(
+        't = ${seconds.toStringAsFixed(1)} s',
+        'เวลา ${seconds.toStringAsFixed(1)} วิ',
+      );
+  String get comparisonToggleShow => _t('Shown', 'แสดง');
+  String get comparisonToggleHide => _t('Hidden', 'ซ่อน');
+  String get comparisonNoteLabel =>
+      _t('COMPARISON NOTE', 'บันทึกข้อสรุป / การปรับสูตร');
+  String get comparisonNoteHint => _t(
+        'Record what changed or what you want to adjust next…',
+        'จดสิ่งที่เปลี่ยนไปหรือสิ่งที่ต้องการปรับในช็อตถัดไป…',
+      );
+  String get comparisonNoteSaved =>
+      _t('Comparison note saved', 'บันทึกข้อสรุปแล้ว');
+  String get comparisonKeyDifferences =>
+      _t('KEY DIFFERENCES (B − A)', 'สรุปความต่าง (B − A)');
+
+  // ----------------------------------------------------------- voice assistant
+
+  String get sectionVoice => _t('VOICE ASSISTANT', 'ผู้ช่วยเสียง');
+  String get voiceTitle => _t('Voice Assistant', 'ผู้ช่วยเสียง');
+  String get voiceSubtitle => _t(
+        'Spoken Thai/English cues during extraction',
+        'เสียงแจ้งเตือนไทย/อังกฤษระหว่างการสกัด',
+      );
+  String get voiceLanguageTitle => _t('Voice language', 'ภาษาเสียงพูด');
+  String get voiceRateTitle => _t('Speech rate', 'ความเร็วการพูด');
+  String get voiceVolumeTitle => _t('Volume', 'ความดังเสียง');
+  String get voiceEventsLabel => _t('ANNOUNCED EVENTS', 'เหตุการณ์ที่พูดแจ้ง');
+  String get voiceEventStart => _t('Start pressed', 'กด Start');
+  String get voiceEventPreInfusion =>
+      _t('Pre-infusion started', 'เริ่ม Pre-infusion');
+  String get voiceEventFirstDrip => _t('First drip detected', 'ตรวจพบกาแฟหยดแรก');
+  String get voiceEventStop => _t('Extraction stopped', 'สิ้นสุดการสกัด');
+  String get voiceEventSaved => _t('Shot saved', 'บันทึกสำเร็จ');
+  String get voiceTestButton => _t('Test voice', 'ทดสอบเสียง');
+  String get voiceTestFailed => _t(
+        'TTS engine unavailable on this device',
+        'ไม่พบระบบเสียง TTS บนอุปกรณ์นี้',
+      );
+  String voiceSelectedLabel(String name) => _t(
+        'Voice: $name',
+        'เสียงที่เลือก: $name',
+      );
+  String get voiceDefaultLabel => _t(
+        'Uses device TTS (prefers female voice when available)',
+        'ใช้เสียง TTS ของเครื่อง (เลือกเสียงผู้หญิงอัตโนมัติถ้ามี)',
+      );
 }

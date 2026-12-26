@@ -7,6 +7,7 @@ import '../l10n/app_language.dart';
 import '../l10n/localization.dart';
 import '../services/ble/scale_controller.dart';
 import '../services/shot_repository.dart';
+import '../services/voice_assistant.dart';
 import '../state/brew_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/glass_card.dart';
@@ -22,6 +23,7 @@ class SettingsScreen extends StatelessWidget {
     final scale = context.watch<ScaleController>();
     final brew = context.watch<BrewController>();
     final repo = context.watch<ShotRepository>();
+    final voice = context.watch<VoiceAssistant?>();
     final s = context.strings;
     final locale = LocaleScope.maybeOf(context);
 
@@ -274,6 +276,12 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
+            if (voice != null) ...[
+              SectionLabel(s.sectionVoice),
+              const SizedBox(height: 9),
+              _VoiceAssistantCard(voice: voice),
+              const SizedBox(height: 20),
+            ],
             SectionLabel(s.sectionLanguage),
             const SizedBox(height: 9),
             _LanguageCard(
@@ -325,7 +333,7 @@ class SettingsScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    'Crema 1.20.0 · v22',
+                    'Crema 1.22.0 · v24',
                     style: AppType.caption.copyWith(fontSize: 11),
                   ),
                   const SizedBox(height: 3),
@@ -479,6 +487,7 @@ class _RowDivider extends StatelessWidget {
 
 class _ActionPill extends StatelessWidget {
   const _ActionPill({
+    super.key,
     required this.label,
     required this.icon,
     required this.onTap,
@@ -716,6 +725,231 @@ class _ChoiceSelector<T> extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+class _VoiceAssistantCard extends StatelessWidget {
+  const _VoiceAssistantCard({required this.voice});
+
+  final VoiceAssistant voice;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final enabled = voice.enabled;
+    final events = <(VoiceEvent, String)>[
+      (VoiceEvent.start, s.voiceEventStart),
+      (VoiceEvent.preInfusion, s.voiceEventPreInfusion),
+      (VoiceEvent.firstDrip, s.voiceEventFirstDrip),
+      (VoiceEvent.stop, s.voiceEventStop),
+      (VoiceEvent.saved, s.voiceEventSaved),
+    ];
+
+    return GlassCard(
+      key: const ValueKey('settings-voice-card'),
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      radius: 20,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SettingsRow(
+            key: const ValueKey('settings-voice-enabled-row'),
+            icon: LucideIcons.volume2,
+            title: s.voiceTitle,
+            subtitle: voice.selectedVoiceName != null
+                ? s.voiceSelectedLabel(voice.selectedVoiceName!)
+                : s.voiceSubtitle,
+            trailing: Switch.adaptive(
+              key: const ValueKey('settings-voice-enabled-switch'),
+              value: enabled,
+              onChanged: voice.setEnabled,
+            ),
+          ),
+          const _RowDivider(),
+          _SettingsRow(
+            key: const ValueKey('settings-voice-language-row'),
+            icon: LucideIcons.languages,
+            title: s.voiceLanguageTitle,
+            subtitle: voice.selectedVoiceName ?? s.voiceDefaultLabel,
+            trailing: _ChoiceSelector<AppLanguage>(
+              options: const [AppLanguage.th, AppLanguage.en],
+              selected: voice.language,
+              labelOf: (lang) => lang == AppLanguage.th ? 'ไทย' : 'EN',
+              keyOf: (lang) => 'voice-lang-${lang.code}',
+              onSelected: voice.setLanguage,
+            ),
+          ),
+          const _RowDivider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15, 10, 15, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.gauge,
+                      size: 17,
+                      color: AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        s.voiceRateTitle,
+                        style: AppType.body.copyWith(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${voice.rate.toStringAsFixed(2)}×',
+                      style: AppType.caption.copyWith(
+                        color: AppColors.amberSoft,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: AppColors.amber,
+                    inactiveTrackColor: AppColors.white12,
+                    thumbColor: AppColors.amberSoft,
+                    overlayColor: AppColors.amber.withValues(alpha: 0.16),
+                    trackHeight: 3,
+                  ),
+                  child: Slider(
+                    key: const ValueKey('settings-voice-rate-slider'),
+                    value: voice.rate,
+                    min: VoiceAssistant.minRate,
+                    max: VoiceAssistant.maxRate,
+                    divisions: 16,
+                    onChanged: voice.setRate,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const _RowDivider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15, 10, 15, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      LucideIcons.volume1,
+                      size: 17,
+                      color: AppColors.textMuted,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        s.voiceVolumeTitle,
+                        style: AppType.body.copyWith(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${(voice.volume * 100).round()}%',
+                      style: AppType.caption.copyWith(
+                        color: AppColors.amberSoft,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: AppColors.amber,
+                    inactiveTrackColor: AppColors.white12,
+                    thumbColor: AppColors.amberSoft,
+                    overlayColor: AppColors.amber.withValues(alpha: 0.16),
+                    trackHeight: 3,
+                  ),
+                  child: Slider(
+                    key: const ValueKey('settings-voice-volume-slider'),
+                    value: voice.volume,
+                    min: 0.0,
+                    max: 1.0,
+                    divisions: 10,
+                    onChanged: voice.setVolume,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const _RowDivider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(15, 12, 15, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.voiceEventsLabel, style: AppType.label),
+                const SizedBox(height: 8),
+                for (final entry in events)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                entry.$2,
+                                style: AppType.body.copyWith(
+                                  fontSize: 13,
+                                  color: enabled
+                                      ? AppColors.cream
+                                      : AppColors.textMuted,
+                                ),
+                              ),
+                              Text(
+                                voice.phraseFor(entry.$1),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppType.caption.copyWith(
+                                  fontSize: 10,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch.adaptive(
+                          key: ValueKey('voice-event-${entry.$1.name}'),
+                          value: voice.isEventEnabled(entry.$1),
+                          onChanged: (value) =>
+                              voice.setEventEnabled(entry.$1, value),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                _ActionPill(
+                  key: const ValueKey('settings-voice-test-button'),
+                  label: s.voiceTestButton,
+                  icon: LucideIcons.play,
+                  onTap: () async {
+                    final ok = await voice.speakTest();
+                    if (!ok && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(s.voiceTestFailed)),
+                      );
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

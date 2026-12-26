@@ -1,7 +1,7 @@
 name: crema
 description: "Crema — a precision espresso companion."
 publish_to: "none"
-version: 1.20.0+22
+version: 1.22.0+24
 
 environment:
   sdk: ^3.14.0
@@ -17,6 +17,7 @@ dependencies:
   provider: ^6.1.6
   lucide_icons_flutter: ^4.0.5
   intl: ^0.20.3
+  flutter_tts: ^4.2.5
 
 dev_dependencies:
   flutter_test:
@@ -70,19 +71,20 @@ flutter_launcher_icons:
   ios: true
   remove_alpha_ios: true
   image_path: assets/icon/icon.png
-  adaptive_icon_background: "#0A0908"
+  adaptive_icon_background: "#000000"
   adaptive_icon_foreground: assets/icon/icon_fg.png
+  adaptive_icon_foreground_inset: 0
   min_sdk_android: 24
 
 flutter_native_splash:
-  color: "#0A0908"
+  color: "#000000"
   image: assets/icon/splash.png
-  color_dark: "#0A0908"
+  color_dark: "#000000"
   image_dark: assets/icon/splash.png
   android_12:
-    color: "#0A0908"
+    color: "#000000"
     image: assets/icon/splash.png
-    color_dark: "#0A0908"
+    color_dark: "#000000"
     image_dark: assets/icon/splash.png
   ios: true
   android: true

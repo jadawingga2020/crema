@@ -18,6 +18,7 @@ import '../widgets/glass_card.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/sparkline.dart';
 import 'result_screen.dart';
+import 'shot_comparison_screen.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key, this.onGoBrew});
@@ -58,6 +59,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ? s.historySubtitleEmpty
                   : s.historySubtitle(shots.length, _days(shots)),
               style: AppType.bodySoft,
+            ),
+            const SizedBox(height: 12),
+            _CompareEntry(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ShotComparisonScreen(),
+                ),
+              ),
             ),
             const SizedBox(height: 18),
             if (shots.isEmpty)
@@ -112,6 +121,76 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (shots.length < 2) return 1;
     final oldest = shots.last.date;
     return DateTime.now().difference(oldest).inDays + 1;
+  }
+}
+
+class _CompareEntry extends StatelessWidget {
+  const _CompareEntry({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    return GlassCard(
+      key: const ValueKey('history-compare-button'),
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      radius: 18,
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: AppColors.amber.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(11),
+              border: Border.all(
+                color: AppColors.amber.withValues(alpha: 0.22),
+              ),
+            ),
+            child: const Icon(
+              LucideIcons.arrowRightLeft,
+              size: 16,
+              color: AppColors.amber,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.comparisonTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.body.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  s.comparisonSelectHint,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.caption.copyWith(
+                    fontSize: 11,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(
+            LucideIcons.chevronRight,
+            size: 16,
+            color: AppColors.textMuted,
+          ),
+        ],
+      ),
+    );
   }
 }
 
