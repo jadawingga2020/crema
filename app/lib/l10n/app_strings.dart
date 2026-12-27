@@ -21,6 +21,10 @@ class AppStrings {
   String get navBrew => _t('Brew', 'ชง');
   String get navHistory => _t('History', 'ประวัติ');
   String get navSettings => _t('Settings', 'ตั้งค่า');
+  String get navLockedWhileBrewing => _t(
+    'Finish or cancel the current shot before switching tabs',
+    'กรุณาหยุดหรือยกเลิกช็อตปัจจุบันก่อนสลับแท็บ',
+  );
 
   // ---------------------------------------------------------------- connection
 
@@ -137,7 +141,7 @@ class AppStrings {
     'เปิดปั๊ม · เริ่มจับเวลาอัตโนมัติเมื่อกาแฟหยดแรก',
   );
 
-  String get liveShotLabel => _t('LIVE SHOT', 'ช็อตสด');
+  String get liveShotLabel => _t('ESPRESSO', 'เอสเพรสโซ');
   String get recipeLabel => _t('RECIPE', 'สูตร');
 
   String get titleOnHold => _t('On hold', 'พักไว้');
@@ -251,6 +255,21 @@ class AppStrings {
   );
   String get sampleHistoryRestored =>
       _t('Sample history restored', 'คืนค่าประวัติตัวอย่างแล้ว');
+  String get historySearchHint =>
+      _t('Search notes, taste, or diagnosis…', 'ค้นหาโน้ต รสชาติ หรือผลวิเคราะห์…');
+  String get historyFilterAll => _t('All', 'ทั้งหมด');
+  String get historyFilterReal => _t('Real', 'ช็อตจริง');
+  String get historyFilterDemo => _t('Demo', 'เดโม');
+  String get historyFilterFavorite => _t('Favorite', 'โปรด');
+  String get historyFilterEmpty =>
+      _t('No shots match this filter', 'ไม่พบช็อตที่ตรงกับตัวกรอง');
+  String get historyClearFilter => _t('Reset filters', 'ล้างตัวกรอง');
+  String get historyShotDeleted => _t('Shot deleted', 'ลบช็อตแล้ว');
+  String get historyUndo => _t('Undo', 'เลิกทำ');
+  String get comparisonNeedTwoHint => _t(
+    'Save at least 2 shots to compare',
+    'บันทึกอย่างน้อย 2 ช็อตเพื่อเปรียบเทียบ',
+  );
   String get clearHistory => _t('Clear history', 'ล้างประวัติ');
   String shotsStored(int count) => _t(
     '$count shots stored on this device',
@@ -684,14 +703,14 @@ class AppStrings {
   String get chartAxisFlow => _t('FLOW · g/s', 'ฟลว์ · g/s');
   String get chartAxisPressure => _t('PRESSURE · bar', 'ความดัน · bar');
   String get chartInteractionHint => _t(
-    'Pinch or drag to zoom & pan · tap for values · double-tap to reset',
-    'หุบหรือลากเพื่อซูมและเลื่อน · แตะเพื่อดูค่า · ดับเบิลแตะเพื่อรีเซ็ต',
+    'Pinch to zoom · drag to pan · tap values · double-tap reset',
+    'หุบซูม · ลากเลื่อน · แตะดูค่า · ดับเบิลแตะรีเซ็ต',
   );
   String get legendWeight => _t('Weight', 'น้ำหนัก');
   String get legendFlow => _t('Flow', 'ฟลว์');
   String get legendPressure => _t('Pressure', 'ความดัน');
   String get legendTarget => _t('Target range', 'ช่วงเป้าหมาย');
-  String get legendCritical => _t('Critical markers', 'จุดวิกฤต');
+  String get legendCritical => _t('Critical', 'วิกฤต');
   String get chartEmpty => _t('No samples yet', 'ยังไม่มีข้อมูล');
   String get chartEmptyLive =>
       _t('Graph builds as coffee lands', 'กราฟจะเริ่มเมื่อกาแฟลงถ้วย');

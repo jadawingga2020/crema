@@ -84,8 +84,8 @@ class ExtractionGraphCard extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppType.label.copyWith(
-                          fontSize: 8.5,
-                          letterSpacing: 1.5,
+                          fontSize: 10,
+                          letterSpacing: 1.2,
                         ),
                       ),
                     ),
@@ -112,7 +112,7 @@ class ExtractionGraphCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: AppType.caption.copyWith(
-                fontSize: 9,
+                fontSize: 10.5,
                 height: 1.3,
                 color: AppColors.textMuted,
               ),

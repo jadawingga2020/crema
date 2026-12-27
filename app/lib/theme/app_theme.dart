@@ -10,7 +10,7 @@ abstract class AppColors {
 
   static const cream = Color(0xFFF7F1E6);
   static const textSecondary = Color(0xFFA89E90);
-  static const textMuted = Color(0xFF6F665A);
+  static const textMuted = Color(0xFF8E8477);
 
   static const amber = Color(0xFFE9A24A);
   static const amberSoft = Color(0xFFF5C982);
@@ -140,9 +140,9 @@ abstract class AppType {
     fontFamily: 'Inter',
     fontFamilyFallback: thaiFallback,
     color: AppColors.textMuted,
-    fontSize: 10,
+    fontSize: 10.5,
     height: 1.2,
-    letterSpacing: 1.5,
+    letterSpacing: 1.2,
     fontWeight: FontWeight.w600,
   );
 

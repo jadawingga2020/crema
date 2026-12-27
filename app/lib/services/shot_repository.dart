@@ -48,6 +48,19 @@ class ShotRepository extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> delete(String id) async {
+    _shots = _shots.where((s) => s.id != id).toList();
+    await _persist();
+    notifyListeners();
+  }
+
+  Future<void> restore(Shot shot) async {
+    if (_shots.any((s) => s.id == shot.id)) return;
+    _shots = [..._shots, shot]..sort((a, b) => b.date.compareTo(a.date));
+    await _persist();
+    notifyListeners();
+  }
+
   Future<void> clear() async {
     _shots = [];
     await _persist();

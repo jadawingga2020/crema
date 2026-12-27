@@ -333,10 +333,13 @@ void main() {
 
     // A real trip to the background pauses the shot so the timer and scale
     // cannot drift apart; returning keeps it paused until the user resumes.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
     expect(deps.brew.isPaused, isTrue);
 
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump();
     expect(deps.brew.isPaused, isTrue);

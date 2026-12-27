@@ -2,39 +2,39 @@ import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 
-/// Visual tokens for the V23 Shot Comparison screen, taken from the
-/// `crema_v23_shot_comparison.html` reference. Kept separate from the warm
-/// home/history palette so the comparison screen stays faithful to the lock.
+/// Visual tokens for the Shot Comparison screen, harmonized with the warm
+/// espresso palette in [AppColors] while keeping Shot B blue distinct from
+/// Shot A amber on overlay charts.
 abstract class ComparisonColors {
-  static const bg = Color(0xFF0D0E10);
-  static const panel = Color(0xFF17191C);
-  static const panel2 = Color(0xFF1D2024);
-  static const line = Color(0xFF30343A);
-  static const controlBorder = Color(0xFF3B4149);
-  static const controlBg = Color(0xFF25292E);
+  static const bg = AppColors.bg;
+  static const panel = AppColors.surface;
+  static const panel2 = AppColors.surfaceHigh;
+  static const line = Color(0xFF2B241D);
+  static const controlBorder = Color(0xFF3A3128);
+  static const controlBg = Color(0xFF241E18);
 
-  static const text = Color(0xFFF2F0EB);
-  static const muted = Color(0xFF969BA3);
-  static const soft = Color(0xFFC8C4BB);
+  static const text = AppColors.cream;
+  static const muted = AppColors.textMuted;
+  static const soft = AppColors.textSecondary;
 
-  static const amber = Color(0xFFD8A45B);
-  static const blue = Color(0xFF78A9D5);
-  static const green = Color(0xFF8EBC9B);
-  static const red = Color(0xFFD98A80);
+  static const amber = AppColors.amber;
+  static const blue = Color(0xFF72A9DB);
+  static const green = AppColors.good;
+  static const red = AppColors.bad;
 
-  static const chartBg = Color(0xFF121417);
-  static const chartBorder = Color(0xFF292D32);
-  static const inputLine = Color(0xFF2A2E33);
-  static const chartGrid = Color(0xFF292E34);
-  static const chartText = Color(0xFF818791);
-  static const marker = Color(0xFFAEB4BC);
-  static const markerText = Color(0xFFC5C9CF);
+  static const chartBg = Color(0xFF100E0C);
+  static const chartBorder = Color(0xFF28221C);
+  static const inputLine = Color(0xFF2E2720);
+  static const chartGrid = Color(0xFF26201A);
+  static const chartText = AppColors.textMuted;
+  static const marker = Color(0xFFB3A99B);
+  static const markerText = AppColors.cream;
 
-  static const tagBg = Color(0xFF332B21);
-  static const tagText = Color(0xFFC6B59E);
+  static const tagBg = Color(0xFF2E241A);
+  static const tagText = AppColors.amberSoft;
 
-  static const pillActiveBorder = Color(0xFF756044);
-  static const pillActiveBg = Color(0xFF2A241D);
+  static const pillActiveBorder = Color(0xFF7C5A33);
+  static const pillActiveBg = Color(0xFF2A2016);
 }
 
 abstract class ComparisonType {

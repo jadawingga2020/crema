@@ -32,8 +32,8 @@ class ChartLegend extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.strings;
     return Wrap(
-      spacing: 12,
-      runSpacing: 6,
+      spacing: 9,
+      runSpacing: 4,
       children: [
         _LegendItem(
           label: s.legendWeight,
@@ -100,7 +100,7 @@ class _LegendItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         swatch,
-        const SizedBox(width: 5),
+        const SizedBox(width: 4),
         Text(
           label,
           style: AppType.caption.copyWith(

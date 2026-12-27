@@ -360,7 +360,7 @@ class _FlowStat extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppType.label.copyWith(fontSize: 8, letterSpacing: 1),
+          style: AppType.label.copyWith(fontSize: 10, letterSpacing: 0.8),
         ),
         const SizedBox(height: 3),
         FittedBox(

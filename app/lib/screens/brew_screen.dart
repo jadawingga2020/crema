@@ -102,6 +102,7 @@ class _BrewScreenState extends State<BrewScreen> with WidgetsBindingObserver {
     final scale = context.read<ScaleController>();
     if (brew.isExtracting) return;
     if (brew.isArmed || brew.isCountingDown || brew.isPreInfusing) {
+      if (brew.haptics) HapticFeedback.selectionClick();
       brew.cancel();
       return;
     }
@@ -110,6 +111,7 @@ class _BrewScreenState extends State<BrewScreen> with WidgetsBindingObserver {
       return;
     }
     if (scale.status == ScaleStatus.connecting) return;
+    if (brew.haptics) HapticFeedback.mediumImpact();
     // Full v16 smart workflow for both real BLE scales and demo mode:
     // ARMED -> COUNTDOWN -> PRE_INFUSION -> EXTRACTION -> COMPLETED.
     brew.arm();
@@ -117,7 +119,10 @@ class _BrewScreenState extends State<BrewScreen> with WidgetsBindingObserver {
 
   void _stop() {
     final brew = context.read<BrewController>();
-    if (brew.isExtracting) brew.stop();
+    if (brew.isExtracting) {
+      if (brew.haptics) HapticFeedback.mediumImpact();
+      brew.stop();
+    }
   }
 
   void _pauseResume() {
@@ -166,10 +171,15 @@ class _BrewScreenState extends State<BrewScreen> with WidgetsBindingObserver {
 
     final status = _statusOf(brew, scale, s);
     final hint = _hintOf(brew, scale, s);
-    final sceneHeight = (MediaQuery.sizeOf(context).height * 0.29).clamp(
-      232.0,
-      280.0,
-    );
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final compactScene =
+        brew.isArmed ||
+        brew.isCountingDown ||
+        brew.isPreInfusing ||
+        brew.isExtracting;
+    final sceneHeight = compactScene
+        ? (screenHeight * 0.215).clamp(186.0, 208.0)
+        : (screenHeight * 0.315).clamp(254.0, 298.0);
     // Scaffold already reports the navigation bar height in the body's
     // MediaQuery padding. Add only a small gap so the controls sit just above
     // the nav instead of floating in a large empty band.
@@ -188,19 +198,19 @@ class _BrewScreenState extends State<BrewScreen> with WidgetsBindingObserver {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _Header(scale: scale),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   _LiveTitle(
                     brew: brew,
                     status: status,
                     onRecipe: () => showRecipeSheet(context),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   _SceneCard(
                     brew: brew,
                     height: sceneHeight,
                     target: brew.target,
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   _TimerRow(
                     brew: brew,
                     timer: totalTimer,
@@ -208,13 +218,13 @@ class _BrewScreenState extends State<BrewScreen> with WidgetsBindingObserver {
                     extraction: extractionTimer,
                     status: status,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   _Measurements(
                     brew: brew,
                     weight: weight,
                     hasScale: hasScale,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   _GraphCard(brew: brew),
                 ],
               ),
@@ -384,8 +394,8 @@ class _LiveTitle extends StatelessWidget {
               Text(
                 s.liveShotLabel,
                 style: AppType.label.copyWith(
-                  fontSize: 9,
-                  letterSpacing: 2.2,
+                  fontSize: 10,
+                  letterSpacing: 1.8,
                   color: AppColors.amber,
                 ),
               ),
@@ -424,8 +434,8 @@ class _LiveTitle extends StatelessWidget {
                 Text(
                   s.recipeLabel,
                   style: AppType.label.copyWith(
-                    fontSize: 7.5,
-                    letterSpacing: 1,
+                    fontSize: 9.5,
+                    letterSpacing: 0.8,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -520,16 +530,41 @@ class _SceneCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visible = brew.isActive || brew.isCompleted;
+    final showSceneBadge = !(brew.isArmed || brew.isCountingDown);
     return GlassCard(
       padding: EdgeInsets.zero,
       radius: 28,
       clip: true,
-      child: SizedBox(
+      child: AnimatedContainer(
         key: const ValueKey('brew-scene'),
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
         height: height,
-        child: Stack(
+        color: const Color(0xFF080706),
+        child: Column(
           children: [
-            Positioned.fill(
+            Container(
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 3),
+              color: const Color(0xFF080706),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: showSceneBadge
+                          ? _SceneStatePill(
+                              state: _state,
+                              paused: brew.isPaused,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  _TargetPill(target: target, reached: brew.targetReached),
+                ],
+              ),
+            ),
+            Expanded(
               child: EspressoExtractionAnimation(
                 state: _state,
                 progress: visible ? brew.progress : 0,
@@ -538,18 +573,18 @@ class _SceneCard extends StatelessWidget {
                     : 0,
                 yieldGrams: visible ? brew.yieldGrams : 0,
                 paused: brew.isPaused,
+                showStateBadge: false,
                 borderRadius: BorderRadius.zero,
               ),
             ),
-            Positioned(
-              top: 12,
-              right: 12,
-              child: _TargetPill(target: target, reached: brew.targetReached),
-            ),
-            Positioned(
-              left: 14,
-              right: 14,
-              bottom: 11,
+            Container(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+              decoration: const BoxDecoration(
+                color: Color(0xFF0B0907),
+                border: Border(
+                  top: BorderSide(color: AppColors.strokeSoft),
+                ),
+              ),
               child: _SceneCaption(
                 brew: brew,
                 visible: visible,
@@ -561,6 +596,74 @@ class _SceneCard extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _SceneStatePill extends StatelessWidget {
+  const _SceneStatePill({required this.state, required this.paused});
+
+  final EspressoAnimationState state;
+  final bool paused;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final (label, color) = _labelAndColor(s);
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 5,
+            height: 5,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: color,
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.55),
+                  blurRadius: 6,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.label.copyWith(
+                fontSize: 9.5,
+                letterSpacing: 0.9,
+                color: AppColors.cream.withValues(alpha: 0.92),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  (String, Color) _labelAndColor(AppStrings s) {
+    if (paused) return (s.animPaused, AppColors.warn);
+    switch (state) {
+      case EspressoAnimationState.idle:
+        return (s.animReadyToBrew, AppColors.textSecondary);
+      case EspressoAnimationState.preInfusion:
+        return (s.animPreInfusion, AppColors.amberSoft);
+      case EspressoAnimationState.extracting:
+        return (s.animExtracting, AppColors.amber);
+      case EspressoAnimationState.complete:
+        return (s.animShotComplete, AppColors.good);
+    }
   }
 }
 
@@ -620,7 +723,7 @@ class _SceneCaption extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppType.caption.copyWith(
-                fontSize: 10,
+                fontSize: 10.5,
                 color: AppColors.amberSoft,
               ),
             ),
@@ -639,7 +742,7 @@ class _SceneCaption extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppType.caption.copyWith(
-                fontSize: 10,
+                fontSize: 10.5,
                 color: AppColors.textMuted,
               ),
             ),
@@ -667,7 +770,7 @@ class _SceneCaption extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppType.caption.copyWith(
-              fontSize: 10,
+              fontSize: 10.5,
               color: AppColors.textMuted,
             ),
           ),
@@ -706,99 +809,108 @@ class _TimerRow extends StatelessWidget {
         brew.isCountingDown ||
         brew.isPreInfusing ||
         (brew.isExtracting && !brew.isPaused);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                s.totalTime,
-                style: AppType.label.copyWith(
-                  fontSize: 8.5,
-                  letterSpacing: 1.5,
-                ),
-              ),
-              const SizedBox(height: 3),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  key: const ValueKey('brew-total-timer'),
-                  formatDuration(timer),
-                  maxLines: 1,
-                  style: AppType.number.copyWith(
-                    fontSize: 42,
-                    height: 1,
-                    letterSpacing: -2.2,
-                  ),
-                ),
-              ),
-              if (showBreakdown) ...[
-                const SizedBox(height: 4),
-                Text(
-                  s.timeBreakdown(preInfusion, extraction),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.caption.copyWith(
-                    fontSize: 10,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(width: 12),
-        Flexible(
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 3),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (brew.isCountingDown) ...[
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 5),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Flexible(
+              flex: 5,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.totalTime,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.label.copyWith(
+                      fontSize: 10,
+                      letterSpacing: 1.2,
                     ),
-                    decoration: BoxDecoration(
-                      color: AppColors.amberSoft.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.amberSoft.withValues(alpha: 0.28),
+                  ),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      key: const ValueKey('brew-total-timer'),
+                      formatDuration(timer),
+                      maxLines: 1,
+                      style: AppType.number.copyWith(
+                        fontSize: 40,
+                        height: 1,
+                        letterSpacing: -2.0,
                       ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          LucideIcons.timer,
-                          size: 11,
-                          color: AppColors.amberSoft,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          key: const ValueKey('brew-countdown'),
-                          '$countdownSeconds s',
-                          style: AppType.mono.copyWith(
-                            fontSize: 13,
-                            height: 1.0,
-                            color: AppColors.cream,
-                          ),
-                        ),
-                      ],
                     ),
                   ),
                 ],
-                _StatusPill(status: status, active: activePill),
-              ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 6,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (brew.isCountingDown) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.amberSoft.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: AppColors.amberSoft.withValues(alpha: 0.28),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              LucideIcons.timer,
+                              size: 11,
+                              color: AppColors.amberSoft,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              key: const ValueKey('brew-countdown'),
+                              '$countdownSeconds s',
+                              style: AppType.mono.copyWith(
+                                fontSize: 12.5,
+                                height: 1.0,
+                                color: AppColors.cream,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    _StatusPill(status: status, active: activePill),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (showBreakdown) ...[
+          const SizedBox(height: 3),
+          Text(
+            s.timeBreakdown(preInfusion, extraction),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.caption.copyWith(
+              fontSize: 10.5,
+              color: AppColors.textMuted,
             ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -847,7 +959,7 @@ class _StatusPill extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppType.caption.copyWith(
-                fontSize: 9.5,
+                fontSize: 10.5,
                 fontWeight: FontWeight.w600,
                 color: muted ? AppColors.textSecondary : AppColors.cream,
               ),
@@ -978,7 +1090,7 @@ class _Measure extends StatelessWidget {
           child: Text(
             label,
             maxLines: 1,
-            style: AppType.label.copyWith(fontSize: 6.8, letterSpacing: 0.7),
+            style: AppType.label.copyWith(fontSize: 9.5, letterSpacing: 0.4),
           ),
         ),
         const SizedBox(height: 2),
@@ -1005,7 +1117,7 @@ class _Measure extends StatelessWidget {
                       TextSpan(
                         text: ' $unit',
                         style: AppType.caption.copyWith(
-                          fontSize: 8.0,
+                          fontSize: 9.5,
                           color: AppColors.textMuted,
                         ),
                       ),
@@ -1043,16 +1155,6 @@ class _GraphCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.strings;
     final active = brew.isBrewing;
-    final done = brew.isCompleted;
-    final flow = active
-        ? brew.currentFlow
-        : done
-        ? (brew.lastShot?.avgFlow ?? 0)
-        : 0.0;
-    final totalTime = brew.totalElapsed;
-    final ratio = brew.isActive || done
-        ? formatRatio(brew.dose, brew.yieldGrams)
-        : '1:${brew.ratio.toStringAsFixed(1)}';
 
     return ExtractionGraphCard(
       key: const ValueKey('brew-graph-card'),
@@ -1068,26 +1170,11 @@ class _GraphCard extends StatelessWidget {
         armed: brew.isArmed || brew.isCountingDown,
       ),
       // Classic v13 sizing with the unified multi-series live extraction graph.
-      singleHeight: 204,
+      singleHeight: 174,
       comparePanelHeight: 112,
       footer: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const ThinDivider(),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              _ChartStat(label: s.totalTime, value: formatDuration(totalTime)),
-              const _StatDivider(),
-              _ChartStat(
-                label: s.flowLabel,
-                value: '${flow.toStringAsFixed(1)} g/s',
-              ),
-              const _StatDivider(),
-              _ChartStat(label: s.ratioLabel, value: ratio),
-            ],
-          ),
-          const SizedBox(height: 8),
           const ThinDivider(),
           const SizedBox(height: 2),
           GestureDetector(
@@ -1097,12 +1184,12 @@ class _GraphCard extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const ExtractionLabScreen()),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
+              padding: const EdgeInsets.symmetric(vertical: 7),
               child: Row(
                 children: [
                   const Icon(
                     LucideIcons.flaskConical,
-                    size: 13,
+                    size: 14,
                     color: AppColors.amberSoft,
                   ),
                   const SizedBox(width: 6),
@@ -1112,7 +1199,7 @@ class _GraphCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppType.caption.copyWith(
-                        fontSize: 11,
+                        fontSize: 11.5,
                         fontWeight: FontWeight.w600,
                         color: AppColors.amberSoft,
                       ),
@@ -1120,7 +1207,7 @@ class _GraphCard extends StatelessWidget {
                   ),
                   const Icon(
                     LucideIcons.chevronRight,
-                    size: 14,
+                    size: 15,
                     color: AppColors.textMuted,
                   ),
                 ],
@@ -1129,54 +1216,6 @@ class _GraphCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ChartStat extends StatelessWidget {
-  const _ChartStat({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppType.label.copyWith(fontSize: 7.5, letterSpacing: 1),
-          ),
-          const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              maxLines: 1,
-              style: AppType.mono.copyWith(fontSize: 13),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatDivider extends StatelessWidget {
-  const _StatDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 18,
-      margin: const EdgeInsets.symmetric(horizontal: 10),
-      color: AppColors.stroke,
     );
   }
 }
@@ -1236,8 +1275,8 @@ class _LivePill extends StatelessWidget {
                 ? s.armedPill
                 : s.idlePill,
             style: AppType.label.copyWith(
-              fontSize: 7.5,
-              letterSpacing: 1,
+              fontSize: 9.5,
+              letterSpacing: 0.8,
               color: color,
             ),
           ),
@@ -1284,7 +1323,7 @@ class _ControlDock extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: AppType.caption.copyWith(
-              fontSize: 9.5,
+              fontSize: 11,
               color: AppColors.textMuted,
             ),
           ),

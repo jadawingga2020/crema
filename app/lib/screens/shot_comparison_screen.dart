@@ -235,8 +235,7 @@ class _ShotComparisonScreenState extends State<ShotComparisonScreen> {
       _syncNoteForCurrentPair();
     }
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final screenWidth = MediaQuery.sizeOf(context).width;
-    final horizontalPadding = screenWidth < 380 ? 14.0 : 20.0;
+    final horizontalPadding = MediaQuery.sizeOf(context).width < 380 ? 14.0 : 20.0;
 
     return Scaffold(
       backgroundColor: ComparisonColors.bg,
@@ -258,54 +257,25 @@ class _ShotComparisonScreenState extends State<ShotComparisonScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _ComparisonTopBar(
+                    onBack: () => Navigator.of(context).maybePop(),
                     onExport: hasPair ? () => _exportReport(a, b) : null,
                   ),
-                  const SizedBox(height: 4),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: InkWell(
-                      key: const ValueKey('comparison-back'),
-                      onTap: () => Navigator.of(context).maybePop(),
-                      borderRadius: BorderRadius.circular(8),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 2,
-                          vertical: 6,
-                        ),
-                        child: Text(
-                          s.comparisonBackHistory,
-                          style: ComparisonType.caption.copyWith(
-                            color: ComparisonColors.soft,
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 16),
                   Text(
                     s.comparisonKicker,
                     style: ComparisonType.label.copyWith(
                       color: ComparisonColors.amber,
-                      fontSize: 9.5,
+                      fontSize: 10,
                       letterSpacing: 1.6,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    s.comparisonTitle,
-                    style: ComparisonType.heroTitle.copyWith(
-                      fontSize: screenWidth < 360 ? 28 : 34,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 620),
                     child: Text(
                       s.comparisonIntro,
                       style: ComparisonType.body.copyWith(
-                        color: ComparisonColors.muted,
+                        color: ComparisonColors.soft,
                         fontSize: 13.5,
                       ),
                     ),
@@ -591,85 +561,83 @@ class _ShotComparisonScreenState extends State<ShotComparisonScreen> {
 }
 
 class _ComparisonTopBar extends StatelessWidget {
-  const _ComparisonTopBar({required this.onExport});
+  const _ComparisonTopBar({
+    required this.onBack,
+    required this.onExport,
+  });
 
+  final VoidCallback onBack;
   final VoidCallback? onExport;
 
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    final brand = Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 9,
-      runSpacing: 6,
+    return Row(
       children: [
-        Container(
-          width: 24,
-          height: 24,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: ComparisonColors.amber, width: 1.5),
-          ),
-          child: Center(
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: ComparisonColors.amber,
-              ),
-            ),
-          ),
+        _HeaderCircleButton(
+          key: const ValueKey('comparison-back'),
+          icon: LucideIcons.arrowLeft,
+          tooltip: s.comparisonBackHistory,
+          onTap: onBack,
         ),
-        RichText(
-          text: TextSpan(
-            style: ComparisonType.number.copyWith(
-              fontSize: 22,
-              letterSpacing: -1.1,
-            ),
-            children: const [
-              TextSpan(text: 'crema'),
-              TextSpan(
-                text: '.',
-                style: TextStyle(color: ComparisonColors.amber),
-              ),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: BoxDecoration(
-            color: ComparisonColors.panel2,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: ComparisonColors.controlBorder),
-          ),
+        const SizedBox(width: 10),
+        Expanded(
           child: Text(
-            s.comparisonVersion,
-            style: ComparisonType.label.copyWith(
-              color: ComparisonColors.muted,
-              fontSize: 8.5,
-              letterSpacing: 0.8,
-            ),
+            s.comparisonTitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: ComparisonType.sectionTitle.copyWith(fontSize: 16),
           ),
         ),
+        const SizedBox(width: 10),
+        if (onExport != null)
+          _HeaderCircleButton(
+            key: const ValueKey('comparison-export-top'),
+            icon: LucideIcons.share,
+            tooltip: s.comparisonExportReport,
+            onTap: onExport!,
+          )
+        else
+          const SizedBox(width: 40, height: 40),
       ],
     );
+  }
+}
 
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 12,
-      runSpacing: 10,
-      children: [
-        brand,
-        if (onExport != null)
-          _ActionButton(
-            key: const ValueKey('comparison-export-top'),
-            label: s.comparisonExportReport,
-            icon: LucideIcons.share,
-            onTap: onExport,
+class _HeaderCircleButton extends StatelessWidget {
+  const _HeaderCircleButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: ComparisonColors.panel,
+              shape: BoxShape.circle,
+              border: Border.all(color: ComparisonColors.line),
+            ),
+            child: Icon(icon, size: 17, color: ComparisonColors.soft),
           ),
-      ],
+        ),
+      ),
     );
   }
 }

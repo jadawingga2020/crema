@@ -191,6 +191,10 @@ class _EspressoExtractionAnimationState
     super.dispose();
   }
 
+  static const studioAsset = 'assets/images/espresso_studio_base.jpg';
+  static const studioAspectRatio = 1248 / 832; // exact 3:2 photo aspect ratio
+  static const _backdropColor = Color(0xFF080706);
+
   @override
   Widget build(BuildContext context) {
     return Semantics(
@@ -198,35 +202,74 @@ class _EspressoExtractionAnimationState
       child: RepaintBoundary(
         child: ClipRRect(
           borderRadius: widget.borderRadius,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              AnimatedBuilder(
-                animation: Listenable.merge([_ambient, _intensity]),
-                builder: (context, _) => CustomPaint(
-                  painter: EspressoScenePainter(
-                    state: widget.state,
-                    progress: widget.progress.clamp(0.0, 1.0),
-                    flow: widget.flow,
-                    yieldGrams: widget.yieldGrams,
-                    paused: widget.paused,
-                    t: _ambient.value * 600,
-                    dropPhase: _dropPhase,
-                    intensity: _intensity.value,
+          child: ColoredBox(
+            color: _backdropColor,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                // Shared 3:2 coordinate frame keeps the base studio photograph
+                // and animated coffee overlay locked in exact pixel alignment
+                // at every card height (idle, compact live, portrait, landscape).
+                Center(
+                  child: AspectRatio(
+                    aspectRatio: studioAspectRatio,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.asset(
+                          studioAsset,
+                          fit: BoxFit.fill,
+                          filterQuality: FilterQuality.high,
+                          gaplessPlayback: true,
+                        ),
+                        AnimatedBuilder(
+                          animation: Listenable.merge([_ambient, _intensity]),
+                          builder: (context, _) => CustomPaint(
+                            painter: EspressoScenePainter(
+                              state: widget.state,
+                              progress: widget.progress.clamp(0.0, 1.0),
+                              flow: widget.flow,
+                              yieldGrams: widget.yieldGrams,
+                              paused: widget.paused,
+                              t: _ambient.value * 600,
+                              dropPhase: _dropPhase,
+                              intensity: _intensity.value,
+                            ),
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: const SizedBox.expand(),
                 ),
-              ),
-              if (widget.showStateBadge)
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  child: _StateBadge(
-                    state: widget.state,
-                    paused: widget.paused,
+                // Soft edge vignette so wide cards fade seamlessly into #080706.
+                const IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: Alignment.center,
+                        radius: 0.96,
+                        colors: [
+                          Colors.transparent,
+                          Colors.transparent,
+                          Color(0x99080706),
+                        ],
+                        stops: [0.0, 0.72, 1.0],
+                      ),
+                    ),
                   ),
                 ),
-            ],
+                if (widget.showStateBadge)
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: _StateBadge(
+                      state: widget.state,
+                      paused: widget.paused,
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -287,8 +330,8 @@ class _StateBadge extends StatelessWidget {
           Text(
             label,
             style: AppType.label.copyWith(
-              fontSize: 8.5,
-              letterSpacing: 1.1,
+              fontSize: 9.5,
+              letterSpacing: 0.9,
               color: AppColors.cream.withValues(alpha: 0.9),
             ),
           ),

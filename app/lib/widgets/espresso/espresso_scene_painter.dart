@@ -2,16 +2,20 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../theme/app_theme.dart';
 import 'espresso_animation_state.dart';
 
-/// Paints the live espresso scene used by [EspressoExtractionAnimation].
+/// Photorealistic coffee extraction overlay painted strictly on top of the
+/// 3:2 Concept 2 studio base photograph (`assets/images/espresso_studio_base.jpg`).
 ///
-/// Everything here is presentation only. The fill level comes from the actual
-/// shot progress and the first grams decide when the spout stops dripping and
-/// becomes a continuous stream. Flow controls the stream thickness and the
-/// droplet cadence, so a slow pour visibly drips drop by drop while a fast
-/// pour becomes a fuller stream.
+/// Every coordinate, radius, thickness, blur, and height is strictly
+/// proportional to the actual 3:2 rendered image size (`w` x `h`) — with NO
+/// fixed pixel clamps — so droplets, converging ribbons, blonding, liquid
+/// level, and crema align pixel-perfectly with the real basket underside and
+/// double-walled borosilicate glass at ANY card size (compact live or full idle).
+///
+/// Presentation only: all fill, stream thickness, and stage timing are driven
+/// by the real [state], [progress], [flow], and [yieldGrams] supplied by the
+/// brew controller.
 class EspressoScenePainter extends CustomPainter {
   EspressoScenePainter({
     required this.state,
@@ -27,985 +31,769 @@ class EspressoScenePainter extends CustomPainter {
   final EspressoAnimationState state;
   final double progress;
   final double flow;
-
-  /// Real coffee weight in the cup. Presentation only.
   final double yieldGrams;
   final bool paused;
   final double t;
-
-  /// Integrated droplet phase in cycles. Advances faster as flow and weight
-  /// increase, without jumping when the rate changes.
   final double dropPhase;
   final double intensity;
 
-  static const _metal = LinearGradient(
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-    colors: [
-      Color(0xFF211C17),
-      Color(0xFF716351),
-      Color(0xFFC5B6A2),
-      Color(0xFF857663),
-      Color(0xFF2C251F),
-    ],
-    stops: [0, 0.28, 0.52, 0.76, 1],
-  );
+  // Exact normalized geometry measured on the 1248x832 Concept 2 base photo.
+  static const _basketCx = 0.494;
+  static const _basketCy = 0.316;
+  static const _basketRx = 0.095;
+  static const _basketRy = 0.036;
+  static const _streamTopY = 0.340;
 
-  static const _basket = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [
-      Color(0xFFB4A694),
-      Color(0xFF716251),
-      Color(0xFF3D342B),
-      Color(0xFF746553),
-    ],
-    stops: [0, 0.35, 0.82, 1],
-  );
-
-  static const _espresso = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFFB06B2E), Color(0xFF713817), Color(0xFF2A1208)],
-    stops: [0, 0.48, 1],
-  );
-
-  static const _crema = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFFF3CE93), Color(0xFFD79A57), Color(0xFFB97437)],
-  );
+  static const _glassCx = 0.499;
+  static const _glassTopY = 0.548;
+  static const _glassBottomY = 0.802;
+  static const _glassTopHw = 0.0845;
+  static const _glassMidHw = 0.0795;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final cx = w * 0.5;
-
-    final headTop = -h * 0.035;
-    final headBottom = h * 0.175;
-    final headWidth = w * 0.315;
-    final rimY = h * 0.205;
-    final basketBottom = h * 0.315;
-    final spoutY = basketBottom + h * 0.004;
-    final spoutTipY = h * 0.352;
-    final cupTop = h * 0.565;
-    final cupBottom = h * 0.93;
-    final cupHalfTop = w * 0.115;
-    final cupHalfBottom = w * 0.086;
-    final innerTop = cupTop + h * 0.026;
-    final innerBottom = cupBottom - h * 0.018;
-    final fill = progress.clamp(0.0, 1.0);
-    final surfaceY = innerBottom - (innerBottom - innerTop) * fill;
-    final liquidTargetY = math.max(surfaceY, cupTop + h * 0.018);
-    final halfAtSurface = cupHalfTop +
-        (cupHalfBottom - cupHalfTop) *
-            ((surfaceY - cupTop) / (cupBottom - cupTop)).clamp(0.0, 1.0);
-
-    _paintBackdrop(canvas, w, h, cx, surfaceY);
-    _paintCounter(canvas, w, h, cx);
-    _paintMachine(canvas, w, h, cx, headTop, headBottom, headWidth);
-    _paintPortafilter(
-      canvas,
-      w,
-      h,
-      cx,
-      rimY,
-      basketBottom,
-      spoutY,
-      spoutTipY,
-    );
-    _paintStreams(
-      canvas,
-      w,
-      h,
-      cx,
-      spoutTipY,
-      liquidTargetY,
-    );
-    _paintGlass(
-      canvas,
-      w,
-      h,
-      cx,
-      cupTop,
-      cupBottom,
-      cupHalfTop,
-      cupHalfBottom,
-      surfaceY,
-      halfAtSurface,
-      fill,
-    );
-    _paintSplash(canvas, w, h, cx, surfaceY, halfAtSurface);
-    if (state == EspressoAnimationState.complete) {
-      _paintSteam(canvas, w, h, cx, cupTop, cupHalfTop);
-    }
-  }
-
-  void _paintBackdrop(Canvas canvas, double w, double h, double cx, double surfaceY) {
-    final glowCenter = Offset(cx, h * 0.66);
-    final glowRect = Rect.fromCircle(center: glowCenter, radius: w * 0.48);
-    final glowStrength = 0.045 + intensity * 0.055;
-    canvas.drawCircle(
-      glowCenter,
-      w * 0.48,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            AppColors.amber.withValues(alpha: glowStrength),
-            AppColors.amberDeep.withValues(alpha: glowStrength * 0.35),
-            Colors.transparent,
-          ],
-          stops: const [0, 0.5, 1],
-        ).createShader(glowRect),
-    );
-
-    // Warm light cone from the group head down towards the cup.
-    final cone = Path()
-      ..moveTo(cx - w * 0.10, h * 0.18)
-      ..lineTo(cx - w * 0.30, h * 0.94)
-      ..lineTo(cx + w * 0.30, h * 0.94)
-      ..lineTo(cx + w * 0.10, h * 0.18)
-      ..close();
-    canvas.drawPath(
-      cone,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            AppColors.amberSoft.withValues(alpha: 0.025 + intensity * 0.02),
-            AppColors.amber.withValues(alpha: 0.012 + intensity * 0.018),
-            Colors.transparent,
-          ],
-        ).createShader(Rect.fromLTRB(0, h * 0.18, w, h * 0.94)),
-    );
-
-    // A few slow dust motes make the light feel volumetric.
-    for (var i = 0; i < 7; i++) {
-      final phase = (t * 0.35 + i * 0.137) % 1.0;
-      final x = cx + math.sin(i * 2.31 + t * 2.0) * w * 0.16;
-      final y = h * (0.26 + phase * 0.38);
-      canvas.drawCircle(
-        Offset(x, y),
-        0.6 + (i % 3) * 0.35,
-        Paint()
-          ..color = AppColors.amberSoft.withValues(alpha: 0.05 + intensity * 0.04),
-      );
-    }
-
-    // Vignette at the top keeps the machine head anchored in shadow.
-    canvas.drawRect(
-      Rect.fromLTRB(0, 0, w, h * 0.18),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.black.withValues(alpha: 0.45),
-            Colors.black.withValues(alpha: 0.10),
-            Colors.transparent,
-          ],
-        ).createShader(Rect.fromLTRB(0, 0, w, h * 0.18)),
-    );
-  }
-
-  void _paintCounter(Canvas canvas, double w, double h, double cx) {
-    final shadowRect = Rect.fromCenter(
-      center: Offset(cx, h * 0.936),
-      width: w * 0.48,
-      height: h * 0.028,
-    );
-    canvas.drawOval(
-      shadowRect,
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.42)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
-    );
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: Offset(cx, h * 0.934),
-        width: w * 0.34,
-        height: h * 0.012,
-      ),
-      Paint()..color = AppColors.amber.withValues(alpha: 0.045),
-    );
-    final horizon = Path()
-      ..moveTo(0, h * 0.955)
-      ..lineTo(w, h * 0.955);
-    canvas.drawPath(
-      horizon,
-      Paint()
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: 0.035),
-    );
-  }
-
-  void _paintMachine(
-    Canvas canvas,
-    double w,
-    double h,
-    double cx,
-    double top,
-    double bottom,
-    double width,
-  ) {
-    final rect = Rect.fromLTRB(cx - width / 2, top, cx + width / 2, bottom);
-    final body = RRect.fromRectAndRadius(
-      rect,
-      Radius.circular(w * 0.036),
-    );
-    canvas.drawRRect(
-      body,
-      Paint()..shader = _metal.createShader(rect),
-    );
-    canvas.drawRRect(
-      body,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = Colors.white.withValues(alpha: 0.16),
-    );
-
-    // Recessed dark panel on the face of the group head.
-    final panelRect = Rect.fromLTRB(
-      cx - width * 0.34,
-      top + h * 0.055,
-      cx + width * 0.34,
-      bottom - h * 0.038,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(panelRect, Radius.circular(w * 0.022)),
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF0D0B08), Color(0xFF1B1712), Color(0xFF0B0907)],
-        ).createShader(panelRect),
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(panelRect, Radius.circular(w * 0.022)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: 0.08),
-    );
-
-    // Tiny status LEDs.
-    final ledY = top + h * 0.031;
-    final ledPaint = Paint()
-      ..color = (state == EspressoAnimationState.extracting ||
-              state == EspressoAnimationState.preInfusion)
-          ? AppColors.amber
-          : const Color(0xFF5A4A37);
-    canvas.drawCircle(Offset(cx - w * 0.055, ledY), w * 0.006, ledPaint);
-    canvas.drawCircle(
-      Offset(cx + w * 0.055, ledY),
-      w * 0.006,
-      Paint()..color = Colors.white.withValues(alpha: 0.12),
-    );
-
-    // Polished collar where the portafilter locks in.
-    final collarRect = Rect.fromCenter(
-      center: Offset(cx, bottom - h * 0.006),
-      width: width * 0.90,
-      height: h * 0.032,
-    );
-    canvas.drawOval(
-      collarRect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFE7DDCD), Color(0xFF9A8A75), Color(0xFF4A4035)],
-        ).createShader(collarRect),
-    );
-    canvas.drawOval(
-      collarRect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.black.withValues(alpha: 0.35),
-    );
-
-    // Shower screen underneath.
-    final screenRect = Rect.fromCenter(
-      center: Offset(cx, bottom + h * 0.003),
-      width: width * 0.68,
-      height: h * 0.022,
-    );
-    canvas.drawOval(
-      screenRect,
-      Paint()..color = const Color(0xFF0C0A07),
-    );
-    for (var i = 0; i < 7; i++) {
-      final dx = (i - 3) * width * 0.075;
-      canvas.drawCircle(
-        Offset(cx + dx, bottom + h * 0.003),
-        w * 0.0022,
-        Paint()..color = Colors.white.withValues(alpha: 0.10),
-      );
-    }
-
-    // Soft reflection down the left edge.
-    final highlight = Path()
-      ..moveTo(cx - width * 0.42, top + h * 0.02)
-      ..lineTo(cx - width * 0.36, bottom - h * 0.02);
-    canvas.drawPath(
-      highlight,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: 0.16),
-    );
-  }
-
-  void _paintPortafilter(
-    Canvas canvas,
-    double w,
-    double h,
-    double cx,
-    double rimY,
-    double basketBottom,
-    double spoutY,
-    double spoutTipY,
-  ) {
-    // Wooden handle first, tucked behind the basket.
-    final handleStart = Offset(cx + w * 0.125, rimY + h * 0.012);
-    final handleEnd = Offset(w * 0.955, rimY - h * 0.002);
-    canvas.drawLine(
-      handleStart,
-      handleEnd,
-      Paint()
-        ..color = const Color(0xFF2B1A10)
-        ..strokeWidth = w * 0.040
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawLine(
-      handleStart + const Offset(0, -2),
-      handleEnd + const Offset(-1, -3),
-      Paint()
-        ..color = const Color(0xFF845531)
-        ..strokeWidth = w * 0.014
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawLine(
-      handleStart + const Offset(0, -4),
-      handleEnd + const Offset(-1, -5),
-      Paint()
-        ..color = const Color(0x66D9A46A)
-        ..strokeWidth = 1.2
-        ..strokeCap = StrokeCap.round,
-    );
-    final collar = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: handleStart, width: w * 0.028, height: h * 0.040),
-      Radius.circular(w * 0.009),
-    );
-    canvas.drawRRect(collar, Paint()..color = const Color(0xFF6B5D4C));
-    canvas.drawRRect(
-      collar,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: 0.20),
-    );
-
-    // Basket.
-    final rimHalf = w * 0.145;
-    final bottomHalf = w * 0.118;
-    final basketRect = Rect.fromLTRB(
-      cx - rimHalf,
-      rimY,
-      cx + rimHalf,
-      basketBottom,
-    );
-    final basket = Path()
-      ..moveTo(cx - rimHalf, rimY)
-      ..lineTo(cx - bottomHalf, basketBottom - h * 0.012)
-      ..quadraticBezierTo(
-        cx - bottomHalf,
-        basketBottom,
-        cx - bottomHalf + w * 0.020,
-        basketBottom,
-      )
-      ..lineTo(cx + bottomHalf - w * 0.020, basketBottom)
-      ..quadraticBezierTo(
-        cx + bottomHalf,
-        basketBottom,
-        cx + bottomHalf,
-        basketBottom - h * 0.012,
-      )
-      ..lineTo(cx + rimHalf, rimY)
-      ..close();
-    canvas.drawPath(
-      basket,
-      Paint()..shader = _basket.createShader(basketRect),
-    );
-    canvas.drawPath(
-      basket,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: 0.16),
-    );
-
-    // Vertical brushed-metal ridges.
-    for (var i = -2; i <= 2; i++) {
-      final xTop = cx + i * rimHalf * 0.32;
-      final xBottom = cx + i * bottomHalf * 0.32;
-      canvas.drawLine(
-        Offset(xTop, rimY + h * 0.012),
-        Offset(xBottom, basketBottom - h * 0.010),
-        Paint()
-          ..strokeWidth = 0.7
-          ..color = Colors.white.withValues(alpha: i == 0 ? 0.09 : 0.045),
-      );
-    }
-
-    // Basket rim.
-    final rimRect = Rect.fromCenter(
-      center: Offset(cx, rimY),
-      width: rimHalf * 2,
-      height: h * 0.034,
-    );
-    canvas.drawOval(
-      rimRect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFE9DECE), Color(0xFF9B8B75), Color(0xFF4D4237)],
-        ).createShader(rimRect),
-    );
-    canvas.drawOval(
-      rimRect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = Colors.white.withValues(alpha: 0.22),
-    );
-    final openingRect = Rect.fromCenter(
-      center: Offset(cx, rimY),
-      width: rimHalf * 2 - w * 0.016,
-      height: h * 0.024,
-    );
-    canvas.drawOval(
-      openingRect,
-      Paint()
-        ..shader = const RadialGradient(
-          colors: [Color(0xFF3A2415), Color(0xFF150D08)],
-        ).createShader(openingRect),
-    );
-
-    // Twin spouts.
-    for (final dir in [-1.0, 1.0]) {
-      final sx = cx + dir * w * 0.052;
-      final spoutRect = Rect.fromLTRB(
-        sx - w * 0.020,
-        spoutY,
-        sx + w * 0.020,
-        spoutTipY,
-      );
-      final spout = Path()
-        ..moveTo(sx - w * 0.020, spoutY)
-        ..lineTo(sx + w * 0.020, spoutY)
-        ..lineTo(sx + w * 0.011, spoutTipY)
-        ..quadraticBezierTo(
-          sx,
-          spoutTipY + h * 0.010,
-          sx - w * 0.011,
-          spoutTipY,
-        )
-        ..close();
-      canvas.drawPath(
-        spout,
-        Paint()..shader = _basket.createShader(spoutRect),
-      );
-      canvas.drawPath(
-        spout,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.8
-          ..color = Colors.black.withValues(alpha: 0.35),
-      );
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(sx, spoutTipY),
-          width: w * 0.018,
-          height: h * 0.008,
-        ),
-        Paint()..color = const Color(0xFF1D120A),
-      );
-    }
-  }
-
-  void _paintStreams(
-    Canvas canvas,
-    double w,
-    double h,
-    double cx,
-    double spoutTipY,
-    double targetY,
-  ) {
-    if (intensity <= 0.004 ||
-        state == EspressoAnimationState.idle ||
-        paused) {
+    if (state == EspressoAnimationState.idle &&
+        yieldGrams <= 0.01 &&
+        progress <= 0.001) {
       return;
     }
 
-    final flowNorm = (flow / 2.4).clamp(0.0, 1.4);
-    final preInfusion = state == EspressoAnimationState.preInfusion;
-    final weight = math.max(0.0, yieldGrams);
+    final w = size.width;
+    final h = size.height;
+    // Exact proportional scale against the 1248x832 source photograph.
+    // Never clamp: clamping distorts stream/cone geometry on compact cards.
+    final u = w / 1248.0;
 
-    // The first grams leave the spout as separate drips. A continuous stream
-    // only fades in once the cup has some weight and the scale reports real
-    // flow, so the animation follows the pour instead of a fixed timer.
-    final streamMix = preInfusion
-        ? 0.0
-        : ((weight - 2.5) / 3.5).clamp(0.0, 1.0) *
-            ((flow - 0.7) / 1.1).clamp(0.0, 1.0);
-    final streamAlpha = intensity * streamMix;
-    final travel = math.max(1.0, targetY - spoutTipY - h * 0.012);
+    final p = progress.clamp(0.0, 1.0);
+    final isPre = state == EspressoAnimationState.preInfusion;
+    final isExtracting = state == EspressoAnimationState.extracting;
+    final isComplete = state == EspressoAnimationState.complete;
+    final activeStream = isExtracting && !paused;
 
-    for (final dir in [-1.0, 1.0]) {
-      final x = cx + dir * w * 0.052;
-      final sway = math.sin(t * math.pi * 2 * 0.8 + dir) * w * 0.0035;
+    // 1. Subtle wet sheen & espresso beads under the stainless basket.
+    if (isPre || isExtracting || (isComplete && intensity > 0.02)) {
+      _drawBasketActivity(
+        canvas,
+        w,
+        h,
+        u,
+        isPre: isPre,
+        isExtracting: isExtracting,
+        p: p,
+      );
+    }
 
-      // Continuous liquid stream only after the first drops have landed.
-      if (streamAlpha > 0.01) {
-        final path = Path()
-          ..moveTo(x, spoutTipY + h * 0.006)
-          ..cubicTo(
-            x + sway,
-            spoutTipY + travel * 0.34,
-            x - sway,
-            spoutTipY + travel * 0.70,
-            x + sway * 0.35,
-            targetY,
-          );
-        final streamRect = Rect.fromLTRB(
-          x - w * 0.02,
-          spoutTipY,
-          x + w * 0.02,
-          targetY,
-        );
+    // 2. Determine liquid surface Y inside the double-walled glass.
+    final hasLiquid =
+        isExtracting || isComplete || yieldGrams > 0.05 || p > 0.003;
+    final visualFill = hasLiquid
+        ? math
+            .max(p * 0.78, (yieldGrams / 45.0).clamp(0.0, 0.78))
+            .clamp(0.0, 0.80)
+        : 0.0;
+    final cavityHeight = (_glassBottomY - _glassTopY) * h;
+    final surfaceY = hasLiquid
+        ? (_glassBottomY * h) - cavityHeight * (0.04 + visualFill * 0.96)
+        : (_glassBottomY - 0.012) * h;
 
-        // Ambient glow around the stream.
-        canvas.drawPath(
-          path,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = w * 0.024
-            ..strokeCap = StrokeCap.round
-            ..color = AppColors.amber.withValues(alpha: 0.055 * streamAlpha)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
-        );
+    // 3. Soft backlit steam wisps rising gently above the glass.
+    if ((isExtracting || isComplete) && !paused && visualFill > 0.08) {
+      _drawSteam(canvas, w, h, u, surfaceY, opacity: isComplete ? 0.22 : 0.34);
+    }
 
-        // Liquid core.
-        canvas.drawPath(
-          path,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth =
-                (w * 0.0045 + flowNorm * w * 0.0045) * streamAlpha
-            ..strokeCap = StrokeCap.round
-            ..shader = LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                const Color(0xFFF4CF95).withValues(alpha: 0.92 * streamAlpha),
-                const Color(0xFFD08A46).withValues(alpha: 0.88 * streamAlpha),
-                const Color(0xFF8A481D).withValues(alpha: 0.80 * streamAlpha),
-              ],
-            ).createShader(streamRect),
-        );
+    // 4. First droplets during pre-infusion & very early pour, or final drip.
+    final earlyBlend = _smoothstep(0.0, 3.0, yieldGrams);
+    if (isPre && !paused) {
+      _drawDroplets(
+        canvas,
+        w,
+        h,
+        u,
+        targetY: _glassBottomY * h - 2 * u,
+        count: 3,
+        strength: 0.95,
+      );
+    } else if (activeStream && earlyBlend < 0.85) {
+      _drawDroplets(
+        canvas,
+        w,
+        h,
+        u,
+        targetY: surfaceY,
+        count: 2,
+        strength: (1.0 - earlyBlend) * 0.9,
+      );
+    } else if (isComplete && intensity > 0.05 && !paused) {
+      _drawHangingDrop(canvas, w, h, u, opacity: intensity * 0.85);
+    }
 
-        // A narrow specular line makes the stream read as liquid.
-        canvas.drawPath(
-          path,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = 0.8
-            ..strokeCap = StrokeCap.round
-            ..color = Colors.white.withValues(alpha: 0.24 * streamAlpha),
+    // 5. Converging multi-streams -> single glossy amber center stream with blonding.
+    if (activeStream || (isComplete && intensity > 0.03)) {
+      final streamAlpha = (isComplete ? intensity : math.max(intensity, earlyBlend))
+          .clamp(0.0, 1.0);
+      if (streamAlpha > 0.02) {
+        _drawStreamsAndCone(
+          canvas,
+          w,
+          h,
+          u,
+          surfaceY: surfaceY,
+          progress: p,
+          alpha: streamAlpha,
+          multiStreamFactor: (1.0 - _smoothstep(0.08, 0.32, p)).clamp(0.0, 1.0),
         );
       }
+    }
 
-      // A bead of coffee swells at the spout. It pulses in step with the
-      // droplet cadence so the drip reads as one continuous action.
-      final beadPulse =
-          0.75 + 0.25 * math.sin(dropPhase * math.pi * 2 + dir);
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: Offset(x, spoutTipY + h * 0.005),
-          width: w * (preInfusion ? 0.010 : 0.007) * beadPulse,
-          height: h * (preInfusion ? 0.008 : 0.0065) * beadPulse,
-        ),
-        Paint()
-          ..color =
-              const Color(0xFFD6934C).withValues(alpha: 0.55 * intensity),
+    // 6. Rising espresso body, tiger-striped crema, ripples & glass rim reflection.
+    if (hasLiquid && visualFill > 0.004) {
+      _drawGlassLiquidAndCrema(
+        canvas,
+        w,
+        h,
+        u,
+        visualFill: visualFill,
+        surfaceY: surfaceY,
+        progress: p,
+        pouring: activeStream && intensity > 0.15,
       );
+    }
+  }
 
-      // Droplets. They accelerate under gravity and fade at both ends. Early
-      // on there is a single slow drop per side; once the stream is running
-      // the cadence and count follow the measured flow.
-      final drops = streamMix > 0.65 ? 2 : 1;
-      final sideOffset = dir > 0 ? 0.5 : 0.0;
-      final dropScale = 1.10 - 0.25 * streamMix;
-      for (var d = 0; d < drops; d++) {
-        final phase =
-            (dropPhase + sideOffset + d / drops) % 1.0;
-        final eased = phase * phase;
-        final y = spoutTipY + h * 0.014 + travel * eased;
-        final alpha = math.sin(phase * math.pi) * intensity;
-        final dx = math.sin(phase * 5.0 + d + dir) * w * 0.0025;
+  /// Darkens the steel perforations with wet espresso and paints shimmering beads.
+  void _drawBasketActivity(
+    Canvas canvas,
+    double w,
+    double h,
+    double u, {
+    required bool isPre,
+    required bool isExtracting,
+    required double p,
+  }) {
+    final rect = Rect.fromCenter(
+      center: Offset(_basketCx * w, _basketCy * h),
+      width: _basketRx * 2 * w,
+      height: _basketRy * 2 * h,
+    );
+
+    final wetStrength = isPre
+        ? (0.48 + 0.32 * _pulse(0.6))
+        : isExtracting
+            ? 0.90
+            : 0.38 * intensity;
+
+    canvas.save();
+    canvas.clipPath(Path()..addOval(rect));
+
+    // Rich dark espresso saturation pooling across the basket holes.
+    final poolPaint = Paint()
+      ..shader = RadialGradient(
+        center: const Alignment(0, 0.15),
+        radius: 0.94,
+        colors: [
+          _blondingColor(p).withValues(alpha: 0.80 * wetStrength),
+          const Color(0xFF2B1306).withValues(alpha: 0.84 * wetStrength),
+          const Color(0xFF140903).withValues(alpha: 0.56 * wetStrength),
+        ],
+        stops: const [0.0, 0.56, 1.0],
+      ).createShader(rect);
+    canvas.drawOval(rect, poolPaint);
+
+    // Individual glossy amber beads coalescing across the underside.
+    const beadOffsets = <Offset>[
+      Offset(-0.62, -0.10),
+      Offset(-0.38, 0.25),
+      Offset(-0.20, -0.22),
+      Offset(0.0, 0.12),
+      Offset(0.22, -0.18),
+      Offset(0.40, 0.22),
+      Offset(0.60, -0.05),
+      Offset(-0.12, 0.42),
+      Offset(0.16, 0.40),
+    ];
+
+    final beadAlpha = isPre
+        ? 0.92
+        : isExtracting
+            ? (1.0 - _smoothstep(0.18, 0.48, p)) * 0.88
+            : 0.30 * intensity;
+
+    if (beadAlpha > 0.04) {
+      for (var i = 0; i < beadOffsets.length; i++) {
+        final o = beadOffsets[i];
+        final wobble =
+            paused ? 0.5 : (0.5 + 0.5 * math.sin(t * 2.2 + i * 1.17));
+        final bx = _basketCx * w + o.dx * _basketRx * w;
+        final by = _basketCy * h + o.dy * _basketRy * h;
+        final br = (3.4 + 2.6 * wobble) * u;
+
+        final color = Color.lerp(
+          const Color(0xFF6B3110),
+          _blondingColor(p),
+          0.35 + 0.4 * wobble,
+        )!;
         canvas.drawOval(
           Rect.fromCenter(
-            center: Offset(x + dx, y),
-            width: w * (preInfusion ? 0.010 : 0.0065) * dropScale,
-            height: h * (preInfusion ? 0.020 : 0.013) * dropScale,
+            center: Offset(bx, by),
+            width: br * 2.1,
+            height: br * 1.75,
           ),
-          Paint()
-            ..color = const Color(0xFFE0A25D).withValues(alpha: 0.88 * alpha),
+          Paint()..color = color.withValues(alpha: beadAlpha),
         );
         canvas.drawCircle(
-          Offset(x + dx - w * 0.0015, y - h * 0.003),
-          w * 0.0016,
-          Paint()..color = Colors.white.withValues(alpha: 0.55 * alpha),
+          Offset(bx - br * 0.32, by - br * 0.32),
+          br * 0.34,
+          Paint()
+            ..color = const Color(0xFFFFE6BE).withValues(alpha: beadAlpha * 0.72),
+        );
+      }
+    }
+    canvas.restore();
+  }
+
+  /// Renders slow amber droplets falling from the basket bottom into the glass.
+  void _drawDroplets(
+    Canvas canvas,
+    double w,
+    double h,
+    double u, {
+    required double targetY,
+    required int count,
+    required double strength,
+  }) {
+    final startY = (_basketCy + _basketRy * 0.65) * h;
+    final travel = math.max(4.0, targetY - startY);
+
+    for (var i = 0; i < count; i++) {
+      final frac = (dropPhase + i / count) % 1.0;
+      final cx = (_basketCx + (i - (count - 1) * 0.5) * 0.015) * w;
+
+      if (frac < 0.28) {
+        final grow = frac / 0.28;
+        final r = (3.6 + 5.2 * grow) * u;
+        _paintDrop(canvas, Offset(cx, startY + r * 0.65 * grow), r, strength);
+      } else {
+        final fall = (frac - 0.28) / 0.72;
+        final y = startY + travel * fall * fall;
+        final r = (5.0 + 1.4 * (1 - fall)) * u;
+        final stretch = 1.15 + fall * 0.90;
+        _paintDrop(
+          canvas,
+          Offset(cx, y),
+          r,
+          strength * (1.0 - _smoothstep(0.92, 1.0, fall)),
+          stretchY: stretch,
         );
       }
     }
   }
 
-  void _paintGlass(
+  void _drawHangingDrop(
     Canvas canvas,
     double w,
     double h,
-    double cx,
-    double cupTop,
-    double cupBottom,
-    double cupHalfTop,
-    double cupHalfBottom,
-    double surfaceY,
-    double halfAtSurface,
-    double fill,
-  ) {
-    final glass = Path()
-      ..moveTo(cx - cupHalfTop, cupTop)
-      ..lineTo(cx - cupHalfBottom, cupBottom - h * 0.020)
-      ..quadraticBezierTo(
-        cx - cupHalfBottom,
-        cupBottom,
-        cx - cupHalfBottom + w * 0.020,
-        cupBottom,
-      )
-      ..lineTo(cx + cupHalfBottom - w * 0.020, cupBottom)
-      ..quadraticBezierTo(
-        cx + cupHalfBottom,
-        cupBottom,
-        cx + cupHalfBottom,
-        cupBottom - h * 0.020,
-      )
-      ..lineTo(cx + cupHalfTop, cupTop)
-      ..close();
-
-    final glassRect = Rect.fromLTRB(
-      cx - cupHalfTop,
-      cupTop,
-      cx + cupHalfTop,
-      cupBottom,
+    double u, {
+    required double opacity,
+  }) {
+    _paintDrop(
+      canvas,
+      Offset(_basketCx * w, (_basketCy + _basketRy * 0.72) * h + 4.0 * u),
+      5.2 * u,
+      opacity,
     );
+  }
 
-    // Saucer shadow under the glass.
+  void _paintDrop(
+    Canvas canvas,
+    Offset center,
+    double r,
+    double alpha, {
+    double stretchY = 1.25,
+  }) {
+    if (alpha <= 0.02) return;
+    final rect = Rect.fromCenter(
+      center: center,
+      width: r * 1.55,
+      height: r * 2.0 * stretchY,
+    );
+    final dropPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF3E1907), Color(0xFFA85B1E), Color(0xFFE5A44D)],
+      ).createShader(rect);
+    canvas.drawOval(rect, dropPaint..color = dropPaint.color.withValues(alpha: alpha));
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(cx, cupBottom + h * 0.004),
-        width: cupHalfTop * 2.9,
-        height: h * 0.018,
+        center: Offset(center.dx - r * 0.24, center.dy - r * 0.2),
+        width: r * 0.36,
+        height: r * 0.75,
       ),
-      Paint()..color = Colors.black.withValues(alpha: 0.34),
+      Paint()..color = const Color(0xFFFFEAC4).withValues(alpha: alpha * 0.65),
     );
+  }
 
-    // Glass body.
-    canvas.drawPath(
-      glass,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Colors.white.withValues(alpha: 0.075),
-            Colors.white.withValues(alpha: 0.018),
-            Colors.white.withValues(alpha: 0.050),
-          ],
-          stops: const [0, 0.62, 1],
-        ).createShader(glassRect),
-    );
+  /// Paints the iconic bottomless extraction cone (multiple ribbons merging into
+  /// a single glossy amber stream) and shifts color lighter during blonding.
+  void _drawStreamsAndCone(
+    Canvas canvas,
+    double w,
+    double h,
+    double u, {
+    required double surfaceY,
+    required double progress,
+    required double alpha,
+    required double multiStreamFactor,
+  }) {
+    final cx = _glassCx * w;
+    final topY = _streamTopY * h;
+    final botY = math.max(topY + 4.0 * u, surfaceY + 4.0 * u);
 
-    if (fill > 0.004) {
-      canvas.save();
-      canvas.clipPath(glass);
+    // Proportions matched strictly to the 1248x832 Concept 2 photo.
+    final flowNorm = (flow / 2.2).clamp(0.32, 1.35);
+    final streamHalfW = (7.2 + 6.4 * flowNorm) * u;
+    final coneHalfW = (46.0 + 26.0 * multiStreamFactor) * u;
+    final coneHeight = (34.0 + 18.0 * multiStreamFactor) * u;
+    final sway = paused ? 0.0 : math.sin(t * 5.2) * 1.6 * u;
 
-      final liquidRect = Rect.fromLTRB(
-        cx - cupHalfTop,
-        surfaceY,
-        cx + cupHalfTop,
-        cupBottom,
-      );
-      canvas.drawRect(
-        liquidRect,
-        Paint()..shader = _espresso.createShader(liquidRect),
-      );
+    final streamColor = _blondingColor(progress);
+    final darkEdge = Color.lerp(const Color(0xFF280F05), streamColor, 0.32)!;
+    final highlight = Color.lerp(streamColor, const Color(0xFFFFE5B4), 0.58)!;
 
-      // Crema thickens as the shot develops.
-      final cremaHeight =
-          h * (0.008 + 0.020 * progress.clamp(0.0, 1.0));
-      final cremaRect = Rect.fromLTRB(
-        cx - cupHalfTop,
-        surfaceY,
-        cx + cupHalfTop,
-        surfaceY + cremaHeight,
-      );
-      canvas.drawRect(
-        cremaRect,
-        Paint()..shader = _crema.createShader(cremaRect),
-      );
-
-      // Wavy crema surface.
-      final surface = Path();
-      final rx = halfAtSurface - w * 0.004;
-      final ry = h * 0.008;
-      for (var i = 0; i <= 32; i++) {
-        final angle = (i / 32) * math.pi * 2;
-        final ripple = math.sin(angle * 3 + t * math.pi * 2) *
-            (0.5 + intensity * 1.1);
-        final x = cx + math.cos(angle) * rx;
-        final y = surfaceY + math.sin(angle) * ry + ripple;
-        if (i == 0) {
-          surface.moveTo(x, y);
-        } else {
-          surface.lineTo(x, y);
-        }
-      }
-      surface.close();
-      canvas.drawPath(
-        surface,
-        Paint()
-          ..shader = _crema.createShader(
-            Rect.fromCenter(
-              center: Offset(cx, surfaceY),
-              width: rx * 2,
-              height: math.max(2, ry * 2),
-            ),
-          ),
-      );
-
-      // Crema swirls and micro-foam.
-      final swirlRect = Rect.fromCenter(
-        center: Offset(cx, surfaceY),
-        width: rx * 1.6,
-        height: ry * 1.4,
-      );
-      canvas.drawArc(
-        swirlRect,
-        math.pi * 0.15,
-        math.pi * 0.72,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..strokeCap = StrokeCap.round
-          ..color = const Color(0xFFF7DCA7).withValues(alpha: 0.30),
-      );
-      canvas.drawArc(
-        swirlRect,
-        math.pi * 1.05,
-        math.pi * 0.55,
-        false,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 0.8
-          ..strokeCap = StrokeCap.round
-          ..color = const Color(0xFF8D4E22).withValues(alpha: 0.28),
-      );
-      for (var i = 0; i < 5; i++) {
-        final angle = i * 2.399;
-        final radius = (0.25 + (i % 3) * 0.22) * rx;
-        canvas.drawCircle(
-          Offset(
-            cx + math.cos(angle) * radius,
-            surfaceY + math.sin(angle) * ry * 0.6,
-          ),
-          0.7 + (i % 2) * 0.5,
+    // 1. Secondary converging side ribbons (visible early, merge cleanly into center).
+    if (multiStreamFactor > 0.05) {
+      final ribAlpha = alpha * multiStreamFactor;
+      for (final side in const [-1.0, -0.58, 0.58, 1.0]) {
+        final sx = _basketCx * w + side * _basketRx * 0.62 * w;
+        final sy = (_basketCy + _basketRy * 0.35) * h;
+        final ribbon = Path()
+          ..moveTo(sx - 3.8 * u, sy)
+          ..quadraticBezierTo(
+            sx + (cx - sx) * 0.44,
+            topY + coneHeight * 0.55,
+            cx - streamHalfW * 0.35 + sway * 0.4,
+            topY + coneHeight * 1.15,
+          )
+          ..lineTo(
+            cx + streamHalfW * 0.35 + sway * 0.4,
+            topY + coneHeight * 1.15,
+          )
+          ..quadraticBezierTo(
+            sx + (cx - sx) * 0.44,
+            topY + coneHeight * 0.45,
+            sx + 3.8 * u,
+            sy,
+          )
+          ..close();
+        canvas.drawPath(
+          ribbon,
           Paint()
-            ..color = Colors.white.withValues(alpha: 0.18 + intensity * 0.06),
+            ..color = Color.lerp(darkEdge, streamColor, 0.55)!
+                .withValues(alpha: ribAlpha * 0.88),
         );
       }
-
-      // Expanding ripples at the impact point.
-      if (intensity > 0.05) {
-        for (var i = 0; i < 2; i++) {
-          final p = (t + i * 0.5) % 1.0;
-          final rect = Rect.fromCenter(
-            center: Offset(cx, surfaceY),
-            width: (rx * 0.20 + p * rx * 0.55) * 2,
-            height: ry * (0.6 + p * 0.8),
-          );
-          canvas.drawOval(
-            rect,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..strokeWidth = 1
-              ..color = Colors.white.withValues(alpha: 0.16 * (1 - p) * intensity),
-          );
-        }
-      }
-
-      canvas.restore();
     }
 
-    // Glass rim.
-    final rimRect = Rect.fromCenter(
-      center: Offset(cx, cupTop),
-      width: cupHalfTop * 2,
-      height: h * 0.022,
-    );
-    canvas.drawOval(
-      rimRect,
-      Paint()..color = Colors.white.withValues(alpha: 0.035),
-    );
-    canvas.drawOval(
-      rimRect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..color = Colors.white.withValues(alpha: 0.26),
-    );
+    // 2. Main velvety converging cone + glossy center stream.
+    final streamPath = Path()
+      ..moveTo(cx - coneHalfW, (_basketCy + _basketRy * 0.22) * h)
+      ..cubicTo(
+        cx - coneHalfW * 0.62,
+        topY + coneHeight * 0.48,
+        cx - streamHalfW * 1.25,
+        topY + coneHeight * 0.90,
+        cx - streamHalfW + sway * 0.35,
+        topY + coneHeight * 1.22,
+      )
+      ..lineTo(cx - streamHalfW * 0.84 + sway, botY)
+      ..lineTo(cx + streamHalfW * 0.84 + sway, botY)
+      ..lineTo(cx + streamHalfW + sway * 0.35, topY + coneHeight * 1.22)
+      ..cubicTo(
+        cx + streamHalfW * 1.25,
+        topY + coneHeight * 0.90,
+        cx + coneHalfW * 0.62,
+        topY + coneHeight * 0.48,
+        cx + coneHalfW,
+        (_basketCy + _basketRy * 0.22) * h,
+      )
+      ..close();
+
+    final streamBounds =
+        Rect.fromLTRB(cx - coneHalfW, _basketCy * h, cx + coneHalfW, botY);
     canvas.drawPath(
-      glass,
+      streamPath,
       Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.1
-        ..color = Colors.white.withValues(alpha: 0.18),
+        ..shader = LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            darkEdge.withValues(alpha: alpha),
+            streamColor.withValues(alpha: alpha),
+            highlight.withValues(alpha: alpha * 0.95),
+            streamColor.withValues(alpha: alpha),
+            darkEdge.withValues(alpha: alpha),
+          ],
+          stops: const [0.0, 0.24, 0.48, 0.72, 1.0],
+        ).createShader(streamBounds),
     );
 
-    // Glass highlight on the left wall.
+    // 3. Animated tiger-stripe & golden backlight shimmer traveling down the stream.
     canvas.save();
-    canvas.clipPath(glass);
-    final leftGloss = Rect.fromLTRB(
-      cx - cupHalfTop + w * 0.012,
-      cupTop + h * 0.020,
-      cx - cupHalfTop + w * 0.048,
-      cupBottom - h * 0.030,
+    canvas.clipPath(streamPath);
+    final phase = paused ? 0.0 : (t * 2.8) % 1.0;
+    for (var i = 0; i < 4; i++) {
+      final sy = topY + ((phase + i * 0.25) % 1.0) * (botY - topY);
+      final stripeH = (26.0 + 14.0 * (i % 2)) * u;
+      final isLight = i.isEven;
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: Offset(cx + (isLight ? -1.8 : 2.0) * u + sway * 0.5, sy),
+          width: streamHalfW * 0.78,
+          height: stripeH,
+        ),
+        Paint()
+          ..color = (isLight ? const Color(0xFFFFE1AB) : const Color(0xFF311306))
+              .withValues(alpha: alpha * (isLight ? 0.36 : 0.28))
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5.0 * u),
+      );
+    }
+    canvas.restore();
+  }
+
+  /// Clips and paints the rising espresso body, swirling crema, impact ripples,
+  /// and crisp glass rim highlights INSIDE the real double-walled borosilicate glass.
+  void _drawGlassLiquidAndCrema(
+    Canvas canvas,
+    double w,
+    double h,
+    double u, {
+    required double visualFill,
+    required double surfaceY,
+    required double progress,
+    required bool pouring,
+  }) {
+    final cavity = _buildGlassCavityPath(w, h);
+    final topY = _glassTopY * h;
+    final botY = _glassBottomY * h;
+    final liquidHeight = math.max(0.0, botY - surfaceY);
+    final cx = _glassCx * w;
+    final surfaceHw = _glassHalfWidthAtY(surfaceY, w, h);
+
+    // Crema thickens naturally as the shot progresses.
+    final cremaThickness =
+        (14.0 + 32.0 * math.min(1.0, visualFill * 1.45)) * u;
+    final bodyRect = Rect.fromLTRB(
+      cx - _glassTopHw * w,
+      surfaceY,
+      cx + _glassTopHw * w,
+      botY + 4 * u,
+    );
+
+    canvas.save();
+    canvas.clipPath(cavity);
+
+    // 1. Backlit espresso liquid body (deep dark bottom -> glowing warm amber near top).
+    final bodyColorMid = Color.lerp(
+      const Color(0xFF5A2A0E),
+      const Color(0xFF9C541F),
+      _smoothstep(0.2, 0.9, progress),
+    )!;
+    final bodyPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          bodyColorMid,
+          const Color(0xFF471F0A),
+          const Color(0xFF1E0B04),
+        ],
+        stops: const [0.0, 0.56, 1.0],
+      ).createShader(bodyRect);
+    canvas.drawRect(bodyRect, bodyPaint);
+
+    // 2. Subtle luminous golden backlit core glow inside the liquid.
+    final glowCenter = Offset(cx, surfaceY + liquidHeight * 0.38);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: glowCenter,
+        width: surfaceHw * 1.55,
+        height: math.max(8 * u, liquidHeight * 0.78),
+      ),
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFD68837).withValues(alpha: 0.42),
+            const Color(0xFF8C4516).withValues(alpha: 0.14),
+            Colors.transparent,
+          ],
+        ).createShader(bodyRect),
+    );
+
+    // 3. Swirling crema cloud beneath the surface during pouring.
+    if (liquidHeight > 18 * u) {
+      final swirlShift = paused ? 0.0 : math.sin(t * 2.1) * 10.0 * u;
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: Offset(cx + swirlShift, surfaceY + cremaThickness * 1.08),
+          width: surfaceHw * 1.48,
+          height: cremaThickness * 1.45,
+        ),
+        Paint()
+          ..color = const Color(0xFFC98038).withValues(alpha: 0.38)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 12.0 * u),
+      );
+    }
+
+    // 4. Velvety top crema band with mottled tiger-striping.
+    final cremaBandRect = Rect.fromLTRB(
+      cx - surfaceHw - 6 * u,
+      surfaceY - 2 * u,
+      cx + surfaceHw + 6 * u,
+      surfaceY + cremaThickness,
     );
     canvas.drawRect(
-      leftGloss,
+      cremaBandRect,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Colors.white.withValues(alpha: 0.10),
-            Colors.white.withValues(alpha: 0.015),
+          colors: const [
+            Color(0xFFF3C681),
+            Color(0xFFD7964E),
+            Color(0xFFAA672A),
+            Color(0xFF5D2C10),
           ],
-        ).createShader(leftGloss),
+          stops: const [0.0, 0.35, 0.76, 1.0],
+        ).createShader(cremaBandRect),
     );
-    final rightGloss = Rect.fromLTRB(
-      cx + cupHalfTop - w * 0.024,
-      cupTop + h * 0.060,
-      cx + cupHalfTop - w * 0.014,
-      cupBottom - h * 0.080,
-    );
-    canvas.drawRect(
-      rightGloss,
-      Paint()..color = Colors.white.withValues(alpha: 0.055),
-    );
-    canvas.restore();
 
-    // Thick base line.
-    canvas.drawLine(
-      Offset(cx - cupHalfBottom + w * 0.010, cupBottom - h * 0.008),
-      Offset(cx + cupHalfBottom - w * 0.010, cupBottom - h * 0.008),
+    // Bright meniscus ring where the crema meets the backlit glass surface.
+    final meniscusRect = Rect.fromCenter(
+      center: Offset(cx, surfaceY + 1.5 * u),
+      width: surfaceHw * 1.98,
+      height: (16.0 + 4.0 * (pouring ? 1 : 0)) * u,
+    );
+    canvas.drawOval(
+      meniscusRect,
       Paint()
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..color = Colors.white.withValues(alpha: 0.10),
+        ..shader = RadialGradient(
+          center: const Alignment(0, -0.2),
+          radius: 0.95,
+          colors: const [
+            Color(0xFFFFDEAA),
+            Color(0xFFDD9A4E),
+            Color(0xFF9C5B23),
+          ],
+          stops: const [0.0, 0.55, 1.0],
+        ).createShader(meniscusRect),
     );
-  }
 
-  void _paintSplash(
-    Canvas canvas,
-    double w,
-    double h,
-    double cx,
-    double surfaceY,
-    double halfAtSurface,
-  ) {
-    if (intensity <= 0.05 || paused || yieldGrams < 1.5) return;
+    // Impact ripple rings right beneath the falling stream.
+    if (pouring) {
+      final ripple = paused ? 0.3 : (t * 2.4) % 1.0;
+      for (var i = 0; i < 2; i++) {
+        final rf = (ripple + i * 0.5) % 1.0;
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: Offset(cx, surfaceY + 1.2 * u),
+            width: 18.0 * u + rf * surfaceHw * 1.25,
+            height: (4.5 + rf * 8.5) * u,
+          ),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.0 * u
+            ..color =
+                const Color(0xFFFFE7BE).withValues(alpha: (1.0 - rf) * 0.62),
+        );
+      }
+    }
 
-    final impact =
-        intensity * (0.35 + 0.65 * (flow / 2.4).clamp(0.0, 1.0));
-
-    // Amber micro-particles around the impact point.
-    for (var i = 0; i < 10; i++) {
-      final phase = (t * 1.7 + i * 0.173) % 1.0;
-      final side = i.isEven ? -1.0 : 1.0;
-      final x = cx +
-          side * (w * 0.008 + phase * halfAtSurface * 0.85) +
-          math.sin(i * 2.0) * w * 0.006;
-      final y = surfaceY -
-          math.sin(phase * math.pi) * h * 0.020 +
-          phase * h * 0.008;
-      final alpha = (1 - phase) * impact * 0.55;
+    // Fine rising crema micro-bubbles inside the liquid wall.
+    final bubbleCount = (visualFill * 18).round();
+    for (var i = 0; i < bubbleCount; i++) {
+      final seed = (i * 1.6180339) % 1.0;
+      final rise = paused ? (i * 0.13) % 1.0 : ((t * 0.45 + seed * 3.1) % 1.0);
+      final bx = cx + (seed * 2.0 - 1.0) * surfaceHw * 0.85;
+      final by = surfaceY +
+          4.0 * u +
+          (1.0 - rise) * math.min(cremaThickness * 1.6, liquidHeight * 0.7);
+      final br = (1.1 + (i % 3) * 0.65) * u;
       canvas.drawCircle(
-        Offset(x, y),
-        0.7 + (i % 3) * 0.35,
-        Paint()..color = const Color(0xFFF0BE7C).withValues(alpha: alpha),
+        Offset(bx, by),
+        br,
+        Paint()..color = const Color(0xFFFFEAC6).withValues(alpha: 0.42),
       );
     }
+
+    // 5. Translucent studio glass reflection streaks OVER the coffee.
+    final leftRefl = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: 0.24),
+          Colors.white.withValues(alpha: 0.08),
+          Colors.transparent,
+        ],
+      ).createShader(Rect.fromLTRB(cx - _glassTopHw * w, topY, cx, botY));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(
+          cx - _glassMidHw * 0.84 * w,
+          surfaceY,
+          cx - _glassMidHw * 0.69 * w,
+          botY - 16 * u,
+        ),
+        Radius.circular(8 * u),
+      ),
+      leftRefl,
+    );
+
+    final rightRefl = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Colors.white.withValues(alpha: 0.18),
+          Colors.white.withValues(alpha: 0.05),
+          Colors.transparent,
+        ],
+      ).createShader(Rect.fromLTRB(cx, topY, cx + _glassTopHw * w, botY));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTRB(
+          cx + _glassMidHw * 0.74 * w,
+          surfaceY,
+          cx + _glassMidHw * 0.84 * w,
+          botY - 22 * u,
+        ),
+        Radius.circular(7 * u),
+      ),
+      rightRefl,
+    );
+
+    canvas.restore();
   }
 
-  void _paintSteam(
+  /// Delicate warm backlit steam wisps rising from the glass during active brew & finish.
+  void _drawSteam(
     Canvas canvas,
     double w,
     double h,
-    double cx,
-    double cupTop,
-    double cupHalfTop,
-  ) {
-    final steamPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6
-      ..strokeCap = StrokeCap.round
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5)
-      ..color = Colors.white.withValues(alpha: 0.075);
+    double u,
+    double surfaceY, {
+    required double opacity,
+  }) {
+    final cx = _glassCx * w;
+    final topTarget = (_basketCy + _basketRy * 1.4) * h;
+    final span = math.max(12 * u, surfaceY - topTarget);
 
     for (var i = 0; i < 3; i++) {
-      final side = i - 1;
-      final baseX = cx + side * cupHalfTop * 0.55;
-      final baseY = cupTop - h * 0.005;
-      final path = Path()..moveTo(baseX, baseY);
-      path.cubicTo(
-        baseX - w * 0.018,
-        baseY - h * 0.035,
-        baseX + w * 0.020,
-        baseY - h * 0.070,
-        baseX - w * 0.010,
-        baseY - h * 0.115,
+      final ph = paused ? i * 0.33 : (t * 0.35 + i * 0.33) % 1.0;
+      final baseX = cx + (i - 1) * 26.0 * u;
+      final y0 = surfaceY - ph * span * 0.25;
+      final y1 = y0 - span * 0.72;
+      final wave = math.sin((t * 1.8) + i * 2.1) * 16.0 * u;
+
+      final p = Path()
+        ..moveTo(baseX, y0)
+        ..cubicTo(
+          baseX + wave,
+          y0 - (y0 - y1) * 0.35,
+          baseX - wave,
+          y0 - (y0 - y1) * 0.72,
+          baseX + wave * 0.4,
+          y1,
+        );
+      canvas.drawPath(
+        p,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = (20.0 + i * 4.0) * u
+          ..strokeCap = StrokeCap.round
+          ..color = const Color(0xFFFFE7C2)
+              .withValues(alpha: opacity * math.sin(ph * math.pi) * 0.22)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, 16.0 * u),
       );
-      canvas.drawPath(path, steamPaint);
     }
+  }
+
+  Path _buildGlassCavityPath(double w, double h) {
+    final path = Path();
+    const steps = 36;
+    final cx = _glassCx * w;
+    final topY = _glassTopY * h;
+    final botY = _glassBottomY * h;
+
+    for (var i = 0; i <= steps; i++) {
+      final y = topY + (botY - topY) * (i / steps);
+      final x = cx + _glassHalfWidthAtY(y, w, h);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    for (var i = steps; i >= 0; i--) {
+      final y = topY + (botY - topY) * (i / steps);
+      final x = cx - _glassHalfWidthAtY(y, w, h);
+      path.lineTo(x, y);
+    }
+    path.close();
+    return path;
+  }
+
+  double _glassHalfWidthAtY(double y, double w, double h) {
+    final topY = _glassTopY * h;
+    final botY = _glassBottomY * h;
+    final t = ((y - topY) / (botY - topY)).clamp(0.0, 1.0);
+    if (t < 0.48) {
+      return (_glassTopHw - (_glassTopHw - _glassMidHw) * (t / 0.48)) * w;
+    }
+    final bt = (t - 0.48) / 0.52;
+    return _glassMidHw * w * math.sqrt(math.max(0.0, 1.0 - math.pow(bt, 2.25)));
+  }
+
+  /// Blonding progression: dark syrupy espresso early -> warm honey -> light amber late.
+  Color _blondingColor(double p) {
+    if (p < 0.35) {
+      return Color.lerp(
+        const Color(0xFF6B3111),
+        const Color(0xFFB56624),
+        p / 0.35,
+      )!;
+    }
+    if (p < 0.72) {
+      return Color.lerp(
+        const Color(0xFFB56624),
+        const Color(0xFFD8903D),
+        (p - 0.35) / 0.37,
+      )!;
+    }
+    return Color.lerp(
+      const Color(0xFFD8903D),
+      const Color(0xFFE9BA6E),
+      ((p - 0.72) / 0.28).clamp(0.0, 1.0),
+    )!;
+  }
+
+  double _pulse(double speed) =>
+      paused ? 0.5 : 0.5 + 0.5 * math.sin(t * speed * math.pi * 2);
+
+  double _smoothstep(double e0, double e1, double x) {
+    final t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
   }
 
   @override
-  bool shouldRepaint(covariant EspressoScenePainter old) =>
-      old.state != state ||
-      old.progress != progress ||
-      old.flow != flow ||
-      old.yieldGrams != yieldGrams ||
-      old.paused != paused ||
-      old.t != t ||
-      old.dropPhase != dropPhase ||
-      old.intensity != intensity;
+  bool shouldRepaint(covariant EspressoScenePainter oldDelegate) {
+    return oldDelegate.state != state ||
+        oldDelegate.progress != progress ||
+        oldDelegate.flow != flow ||
+        oldDelegate.yieldGrams != yieldGrams ||
+        oldDelegate.paused != paused ||
+        oldDelegate.t != t ||
+        oldDelegate.dropPhase != dropPhase ||
+        oldDelegate.intensity != intensity;
+  }
 }

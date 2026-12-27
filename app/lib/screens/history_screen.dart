@@ -29,90 +29,245 @@ class HistoryScreen extends StatefulWidget {
   State<HistoryScreen> createState() => _HistoryScreenState();
 }
 
+enum _HistoryFilter { all, real, demo, favorite, balanced, fast, slow }
+
 class _HistoryScreenState extends State<HistoryScreen> {
   int _metric = 0;
+  _HistoryFilter _filter = _HistoryFilter.all;
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<Shot> _filterShots(List<Shot> shots) {
+    final q = _query.trim().toLowerCase();
+    return shots.where((shot) {
+      switch (_filter) {
+        case _HistoryFilter.all:
+          break;
+        case _HistoryFilter.real:
+          if (shot.demo) return false;
+        case _HistoryFilter.demo:
+          if (!shot.demo) return false;
+        case _HistoryFilter.favorite:
+          if (!shot.favorite) return false;
+        case _HistoryFilter.balanced:
+          if (shot.diagnosis != ShotDiagnosis.balanced) return false;
+        case _HistoryFilter.fast:
+          if (shot.diagnosis != ShotDiagnosis.fast) return false;
+        case _HistoryFilter.slow:
+          if (shot.diagnosis != ShotDiagnosis.slow) return false;
+      }
+      if (q.isEmpty) return true;
+      final noteMatch = shot.note.toLowerCase().contains(q);
+      final tasteMatch = shot.tastes.any((t) => t.toLowerCase().contains(q));
+      final diagMatch = shot.diagnosis.name.toLowerCase().contains(q);
+      return noteMatch || tasteMatch || diagMatch;
+    }).toList();
+  }
+
+  Future<void> _deleteShot(BuildContext context, ShotRepository repo, Shot shot) async {
+    final s = context.strings;
+    await repo.delete(shot.id);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(s.historyShotDeleted),
+          action: SnackBarAction(
+            label: s.historyUndo,
+            textColor: AppColors.amberSoft,
+            onPressed: () => repo.restore(shot),
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
     final repo = context.watch<ShotRepository>();
     final brew = context.watch<BrewController>();
     final shots = repo.shots;
+    final filteredShots = _filterShots(shots);
+    final canCompare = shots.length >= 2;
     final s = context.strings;
+    final bottomPad = 110 + MediaQuery.paddingOf(context).bottom;
 
     return SafeArea(
       bottom: false,
-      child: SingleChildScrollView(
+      child: CustomScrollView(
         physics: const BouncingScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(
-          20,
-          12,
-          20,
-          110 + MediaQuery.paddingOf(context).bottom,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(s.historyTitle, style: AppType.h1.copyWith(fontSize: 34)),
-            const SizedBox(height: 4),
-            Text(
-              shots.isEmpty
-                  ? s.historySubtitleEmpty
-                  : s.historySubtitle(shots.length, _days(shots)),
-              style: AppType.bodySoft,
-            ),
-            const SizedBox(height: 12),
-            _CompareEntry(
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const ShotComparisonScreen(),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            if (shots.isEmpty)
-              _EmptyHistory(onGoBrew: widget.onGoBrew)
-            else ...[
-              _StatsCard(shots: shots),
-              const SizedBox(height: 14),
-              _TrendCard(
-                shots: shots,
-                metric: _metric,
-                onMetric: (m) => setState(() => _metric = m),
-              ),
-              const SizedBox(height: 14),
-              _InsightsCard(
-                shots: shots,
-                profile: brew.profile,
-                flowWindowSeconds: brew.flowWindowSeconds,
-              ),
-              const SizedBox(height: 22),
-              SectionLabel(
-                s.recentShots,
-                trailing: Text(
-                  '${shots.length}',
-                  style: AppType.caption.copyWith(
-                    fontSize: 10.5,
-                    color: AppColors.textMuted,
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            sliver: SliverToBoxAdapter(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(s.historyTitle, style: AppType.h1.copyWith(fontSize: 34)),
+                  const SizedBox(height: 4),
+                  Text(
+                    shots.isEmpty
+                        ? s.historySubtitleEmpty
+                        : s.historySubtitle(shots.length, _days(shots)),
+                    style: AppType.bodySoft,
                   ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              ...shots.map(
-                (shot) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _ShotCard(
-                    shot: shot,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => ResultScreen(shot: shot),
+                  const SizedBox(height: 12),
+                  _CompareEntry(
+                    enabled: canCompare,
+                    onTap: canCompare
+                        ? () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const ShotComparisonScreen(),
+                              ),
+                            )
+                        : null,
+                  ),
+                  const SizedBox(height: 18),
+                  if (shots.isEmpty)
+                    _EmptyHistory(onGoBrew: widget.onGoBrew)
+                  else ...[
+                    _StatsCard(shots: shots),
+                    const SizedBox(height: 14),
+                    _TrendCard(
+                      shots: shots,
+                      metric: _metric,
+                      onMetric: (m) => setState(() => _metric = m),
+                    ),
+                    const SizedBox(height: 14),
+                    _InsightsCard(
+                      shots: shots,
+                      profile: brew.profile,
+                      flowWindowSeconds: brew.flowWindowSeconds,
+                    ),
+                    const SizedBox(height: 22),
+                    SectionLabel(
+                      s.recentShots,
+                      trailing: Text(
+                        filteredShots.length == shots.length
+                            ? '${shots.length}'
+                            : '${filteredShots.length} / ${shots.length}',
+                        style: AppType.caption.copyWith(
+                          fontSize: 10.5,
+                          color: AppColors.textMuted,
+                        ),
                       ),
                     ),
+                    const SizedBox(height: 10),
+                    _SearchField(
+                      controller: _searchController,
+                      query: _query,
+                      onChanged: (v) => setState(() => _query = v),
+                      onClear: () {
+                        _searchController.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
+                    const SizedBox(height: 9),
+                    _FilterBar(
+                      selected: _filter,
+                      onSelected: (f) => setState(() => _filter = f),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          if (shots.isNotEmpty && filteredShots.isEmpty)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(20, 4, 20, bottomPad),
+              sliver: SliverToBoxAdapter(
+                child: GlassCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 22,
+                  ),
+                  radius: 18,
+                  child: Column(
+                    children: [
+                      const Icon(
+                        LucideIcons.searchX,
+                        size: 20,
+                        color: AppColors.textMuted,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        s.historyFilterEmpty,
+                        style: AppType.bodySoft,
+                      ),
+                      const SizedBox(height: 10),
+                      TextButton(
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() {
+                            _query = '';
+                            _filter = _HistoryFilter.all;
+                          });
+                        },
+                        child: Text(
+                          s.historyClearFilter,
+                          style: AppType.caption.copyWith(
+                            color: AppColors.amberSoft,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ],
-        ),
+            )
+          else if (shots.isNotEmpty)
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, bottomPad),
+              sliver: SliverList.builder(
+                itemCount: filteredShots.length,
+                itemBuilder: (context, index) {
+                  final shot = filteredShots[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Dismissible(
+                      key: ValueKey('history-shot-${shot.id}'),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        decoration: BoxDecoration(
+                          color: AppColors.bad.withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: AppColors.bad.withValues(alpha: 0.28),
+                          ),
+                        ),
+                        child: const Icon(
+                          LucideIcons.trash2,
+                          size: 18,
+                          color: AppColors.bad,
+                        ),
+                      ),
+                      onDismissed: (_) => _deleteShot(context, repo, shot),
+                      child: _ShotCard(
+                        shot: shot,
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ResultScreen(shot: shot),
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            )
+          else
+            SliverToBoxAdapter(child: SizedBox(height: bottomPad)),
+        ],
       ),
     );
   }
@@ -124,71 +279,210 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 }
 
-class _CompareEntry extends StatelessWidget {
-  const _CompareEntry({required this.onTap});
+class _SearchField extends StatelessWidget {
+  const _SearchField({
+    required this.controller,
+    required this.query,
+    required this.onChanged,
+    required this.onClear,
+  });
 
-  final VoidCallback onTap;
+  final TextEditingController controller;
+  final String query;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    return GlassCard(
-      key: const ValueKey('history-compare-button'),
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      radius: 18,
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.amber.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(
-                color: AppColors.amber.withValues(alpha: 0.22),
+    return TextField(
+      key: const ValueKey('history-search-input'),
+      controller: controller,
+      onChanged: onChanged,
+      style: AppType.body.copyWith(fontSize: 13),
+      cursorColor: AppColors.amber,
+      decoration: InputDecoration(
+        hintText: s.historySearchHint,
+        hintStyle: AppType.caption.copyWith(
+          fontSize: 12,
+          color: AppColors.textMuted,
+        ),
+        prefixIcon: const Icon(
+          LucideIcons.search,
+          size: 16,
+          color: AppColors.textMuted,
+        ),
+        suffixIcon: query.isEmpty
+            ? null
+            : IconButton(
+                onPressed: onClear,
+                icon: const Icon(
+                  LucideIcons.x,
+                  size: 15,
+                  color: AppColors.textMuted,
+                ),
               ),
-            ),
-            child: const Icon(
-              LucideIcons.arrowRightLeft,
-              size: 16,
-              color: AppColors.amber,
-            ),
+        isDense: true,
+        filled: true,
+        fillColor: AppColors.white06,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 11,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.strokeSoft),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.strokeSoft),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(
+            color: AppColors.amber.withValues(alpha: 0.4),
           ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  s.comparisonTitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.body.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({required this.selected, required this.onSelected});
+
+  final _HistoryFilter selected;
+  final ValueChanged<_HistoryFilter> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final items = <(_HistoryFilter, String)>[
+      (_HistoryFilter.all, s.historyFilterAll),
+      (_HistoryFilter.real, s.historyFilterReal),
+      (_HistoryFilter.demo, s.historyFilterDemo),
+      (_HistoryFilter.favorite, s.historyFilterFavorite),
+      (_HistoryFilter.balanced, s.diagnosisLabel(ShotDiagnosis.balanced)),
+      (_HistoryFilter.fast, s.diagnosisLabel(ShotDiagnosis.fast)),
+      (_HistoryFilter.slow, s.diagnosisLabel(ShotDiagnosis.slow)),
+    ];
+
+    return SizedBox(
+      height: 32,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 7),
+        itemBuilder: (context, i) {
+          final item = items[i];
+          final active = item.$1 == selected;
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => onSelected(item.$1),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: active
+                      ? AppColors.amber.withValues(alpha: 0.16)
+                      : AppColors.white06,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: active
+                        ? AppColors.amber.withValues(alpha: 0.36)
+                        : AppColors.strokeSoft,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  s.comparisonSelectHint,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                child: Text(
+                  item.$2,
                   style: AppType.caption.copyWith(
                     fontSize: 11,
-                    color: AppColors.textSecondary,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                    color: active ? AppColors.amberSoft : AppColors.textMuted,
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          const Icon(
-            LucideIcons.chevronRight,
-            size: 16,
-            color: AppColors.textMuted,
-          ),
-        ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _CompareEntry extends StatelessWidget {
+  const _CompareEntry({required this.enabled, required this.onTap});
+
+  final bool enabled;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.55,
+      child: GlassCard(
+        key: const ValueKey('history-compare-button'),
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        radius: 18,
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: AppColors.amber.withValues(alpha: enabled ? 0.12 : 0.06),
+                borderRadius: BorderRadius.circular(11),
+                border: Border.all(
+                  color: AppColors.amber.withValues(alpha: enabled ? 0.22 : 0.10),
+                ),
+              ),
+              child: Icon(
+                LucideIcons.arrowRightLeft,
+                size: 16,
+                color: enabled ? AppColors.amber : AppColors.textMuted,
+              ),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.comparisonTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.body.copyWith(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    enabled ? s.comparisonSelectHint : s.comparisonNeedTwoHint,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.caption.copyWith(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              LucideIcons.chevronRight,
+              size: 16,
+              color: AppColors.textMuted,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -272,7 +566,7 @@ class _Stat extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppType.label.copyWith(fontSize: 8, letterSpacing: 0.9),
+          style: AppType.label.copyWith(fontSize: 9.5, letterSpacing: 0.7),
         ),
         const SizedBox(height: 4),
         FittedBox(
@@ -290,9 +584,9 @@ class _Stat extends StatelessWidget {
                 ),
                 if (unit != null)
                   TextSpan(
-                    text: unit,
+                    text: ' $unit',
                     style: AppType.caption.copyWith(
-                      fontSize: 9,
+                      fontSize: 9.5,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -606,8 +900,8 @@ class _ShotCard extends StatelessWidget {
                         child: Text(
                           s.demoShort,
                           style: AppType.label.copyWith(
-                            fontSize: 6.5,
-                            letterSpacing: 0.7,
+                            fontSize: 9,
+                            letterSpacing: 0.6,
                             color: AppColors.textMuted,
                           ),
                         ),
@@ -806,8 +1100,8 @@ class _InsightsCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppType.label.copyWith(
-                            fontSize: 7.5,
-                            letterSpacing: 0.9,
+                            fontSize: 9.5,
+                            letterSpacing: 0.7,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -897,8 +1191,8 @@ class _InsightsCard extends StatelessWidget {
                   color: AppColors.textSecondary,
                 ),
               ),
-              const Spacer(),
-              Flexible(
+              const SizedBox(width: 12),
+              Expanded(
                 child: Text(
                   avgPressure == null
                       ? '${s.unavailableValue} · ${s.pressureSensorMissing}'
@@ -907,7 +1201,7 @@ class _InsightsCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.right,
                   style: AppType.caption.copyWith(
-                    fontSize: 10,
+                    fontSize: 10.5,
                     color: avgPressure == null
                         ? AppColors.textMuted
                         : AppColors.cream,

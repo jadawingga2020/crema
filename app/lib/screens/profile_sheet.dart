@@ -482,7 +482,7 @@ class _Stepper extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: AppType.label.copyWith(fontSize: 7, letterSpacing: 0.7),
+          style: AppType.label.copyWith(fontSize: 9.5, letterSpacing: 0.5),
         ),
         const SizedBox(height: 3),
         Row(

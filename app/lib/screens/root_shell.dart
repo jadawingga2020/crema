@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/localization.dart';
 import '../screens/brew_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/settings_screen.dart';
+import '../state/brew_controller.dart';
 import '../state/update_controller.dart';
 import '../widgets/app_background.dart';
 import '../widgets/crema_nav_bar.dart';
@@ -22,6 +24,13 @@ class _RootShellState extends State<RootShell> {
 
   @override
   Widget build(BuildContext context) {
+    final brewActive = context.select<BrewController, bool>(
+      (brew) =>
+          brew.isArmed ||
+          brew.isCountingDown ||
+          brew.isPreInfusing ||
+          brew.isExtracting,
+    );
     final promptVersion = context.select<UpdateController?, String?>((update) {
       if (update == null || !update.shouldAutoPrompt) return null;
       return update.availableUpdate?.versionLabel;
@@ -66,7 +75,23 @@ class _RootShellState extends State<RootShell> {
       ),
       bottomNavigationBar: CremaNavBar(
         index: _index,
-        onChanged: (i) => setState(() => _index = i),
+        locked: brewActive,
+        onChanged: (i) {
+          if (i == _index) return;
+          if (brewActive && _index == 0) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(context.strings.navLockedWhileBrewing),
+                  duration: const Duration(milliseconds: 1600),
+                  margin: const EdgeInsets.fromLTRB(20, 0, 20, 88),
+                ),
+              );
+            return;
+          }
+          setState(() => _index = i);
+        },
       ),
     );
   }

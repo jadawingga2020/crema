@@ -29,6 +29,7 @@ class ResultScreen extends StatefulWidget {
 
 class _ResultScreenState extends State<ResultScreen> {
   late Shot _shot;
+  late final ShotRepository _repo;
   late final TextEditingController _note;
   Timer? _noteDebounce;
 
@@ -36,26 +37,40 @@ class _ResultScreenState extends State<ResultScreen> {
   void initState() {
     super.initState();
     _shot = widget.shot;
+    _repo = context.read<ShotRepository>();
     _note = TextEditingController(text: _shot.note);
   }
 
   @override
   void dispose() {
-    _noteDebounce?.cancel();
+    _flushNote(updateState: false);
     _note.dispose();
     super.dispose();
   }
 
   void _update(Shot next) {
     setState(() => _shot = next);
-    context.read<ShotRepository>().update(next);
+    _repo.update(next);
+  }
+
+  void _flushNote({bool updateState = true}) {
+    _noteDebounce?.cancel();
+    _noteDebounce = null;
+    final trimmed = _note.text.trim();
+    if (trimmed == _shot.note) return;
+    final next = _shot.copyWith(note: trimmed);
+    _shot = next;
+    _repo.update(next);
+    if (updateState && mounted) {
+      setState(() {});
+    }
   }
 
   void _saveNote(String value) {
     _noteDebounce?.cancel();
     _noteDebounce = Timer(const Duration(milliseconds: 500), () {
       if (!mounted) return;
-      _update(_shot.copyWith(note: value.trim()));
+      _flushNote();
     });
   }
 
@@ -93,7 +108,11 @@ class _ResultScreenState extends State<ResultScreen> {
     final insets = MediaQuery.viewInsetsOf(context).bottom;
     final d = _shot.diagnosis;
 
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _flushNote(updateState: false);
+      },
+      child: Scaffold(
       backgroundColor: Colors.transparent,
       body: AppBackground(
         child: SafeArea(
@@ -108,7 +127,10 @@ class _ResultScreenState extends State<ResultScreen> {
                   children: [
                     _CircleIconButton(
                       icon: LucideIcons.arrowLeft,
-                      onTap: () => Navigator.pop(context),
+                      onTap: () {
+                        _flushNote();
+                        Navigator.pop(context);
+                      },
                     ),
                     const Spacer(),
                     Text(s.shotResult, style: AppType.body.copyWith(
@@ -298,7 +320,7 @@ class _ResultScreenState extends State<ResultScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: AppType.caption.copyWith(
-                                fontSize: 9.5,
+                                fontSize: 10.5,
                                 color: AppColors.textMuted,
                               ),
                             ),
@@ -409,44 +431,53 @@ class _ResultScreenState extends State<ResultScreen> {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
                         children: List.generate(cremaSwatches.length, (i) {
                           final selected = _shot.cremaColor == i;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 11),
-                            child: GestureDetector(
-                              onTap: () => _update(
+                          return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              _update(
                                 _shot.copyWith(cremaColor: selected ? -1 : i),
-                              ),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 180),
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: cremaSwatches[i],
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: selected
-                                        ? AppColors.cream
-                                        : Colors.white.withValues(alpha: 0.10),
-                                    width: selected ? 2 : 1,
+                              );
+                            },
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Center(
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 180),
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: cremaSwatches[i],
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: selected
+                                          ? AppColors.cream
+                                          : Colors.white.withValues(alpha: 0.10),
+                                      width: selected ? 2 : 1,
+                                    ),
+                                    boxShadow: [
+                                      if (selected)
+                                        BoxShadow(
+                                          color: cremaSwatches[i]
+                                              .withValues(alpha: 0.35),
+                                          blurRadius: 12,
+                                        ),
+                                    ],
                                   ),
-                                  boxShadow: [
-                                    if (selected)
-                                      BoxShadow(
-                                        color: cremaSwatches[i]
-                                            .withValues(alpha: 0.35),
-                                        blurRadius: 12,
-                                      ),
-                                  ],
+                                  child: selected
+                                      ? const Icon(
+                                          Icons.check_rounded,
+                                          size: 18,
+                                          color: Color(0xFF2A1908),
+                                        )
+                                      : null,
                                 ),
-                                child: selected
-                                    ? const Icon(
-                                        Icons.check_rounded,
-                                        size: 18,
-                                        color: Color(0xFF2A1908),
-                                      )
-                                    : null,
                               ),
                             ),
                           );
@@ -481,17 +512,26 @@ class _ResultScreenState extends State<ResultScreen> {
                           final filled = i < _shot.cremaScore;
                           return Expanded(
                             child: GestureDetector(
-                              onTap: () => _update(
-                                _shot.copyWith(cremaScore: i + 1),
-                              ),
-                              child: Container(
-                                margin: EdgeInsets.only(right: i == 4 ? 0 : 6),
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: filled
-                                      ? AppColors.amber
-                                      : AppColors.white12,
-                                  borderRadius: BorderRadius.circular(4),
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                _update(_shot.copyWith(cremaScore: i + 1));
+                              },
+                              child: Padding(
+                                padding: EdgeInsets.fromLTRB(
+                                  0,
+                                  16,
+                                  i == 4 ? 0 : 6,
+                                  16,
+                                ),
+                                child: Container(
+                                  height: 10,
+                                  decoration: BoxDecoration(
+                                    color: filled
+                                        ? AppColors.amber
+                                        : AppColors.white12,
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
                                 ),
                               ),
                             ),
@@ -581,14 +621,17 @@ class _ResultScreenState extends State<ResultScreen> {
                 GradientButton(
                   label: s.done,
                   icon: LucideIcons.check,
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () {
+                    _flushNote();
+                    Navigator.pop(context);
+                  },
                 ),
                 const SizedBox(height: 8),
                 Center(
                   child: Text(
                     s.changesSaved,
                     style: AppType.caption.copyWith(
-                      fontSize: 10,
+                      fontSize: 11,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -597,6 +640,7 @@ class _ResultScreenState extends State<ResultScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -618,7 +662,7 @@ class _HeroStat extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: AppType.label.copyWith(fontSize: 8.5)),
+        Text(label, style: AppType.label.copyWith(fontSize: 10)),
         const SizedBox(height: 4),
         Text.rich(
           TextSpan(

@@ -52,9 +52,9 @@ App Store/TestFlight/Enterprise) ดังนั้นบน iPhone Crema จะ
    ```yaml
    version: 1.23.0+25
    ```
-   แก้ข้อความเวอร์ชันใน `app/lib/screens/settings_screen.dart`
-   (`Crema 1.23.0 · v25`) รวมถึงค่าสำรองใน `app/lib/main.dart` และ test
-   ที่ตรวจข้อความเวอร์ชัน (`app/test/profiling_ui_test.dart`)
+   แก้ค่าสำรองเวอร์ชัน/build ใน `app/lib/main.dart` และ test
+   ที่ตรวจข้อความเวอร์ชัน (`app/test/profiling_ui_test.dart`) — หน้า Settings
+   อ่านเวอร์ชันจาก package โดยตรงแล้ว
    — **ต้องเพิ่มเลข build หลัง `+` ทุกครั้ง** ไม่อย่างนั้นแอปจะเข้าใจว่า
    ยังเป็นเวอร์ชันเดิมและแจ้งอัปเดตซ้ำไม่จบ
 2. Build:

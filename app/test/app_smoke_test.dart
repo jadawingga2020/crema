@@ -136,7 +136,7 @@ void main() {
     expect(find.text('SCALE'), findsOneWidget);
     expect(find.text('AVG FLOW'), findsOneWidget);
 
-    await tester.tap(find.byIcon(LucideIcons.lineChart));
+    await tester.tap(find.byIcon(LucideIcons.history));
     await tester.pumpAndSettle();
     expect(find.text('History'), findsWidgets);
     expect(find.text('Trend'), findsOneWidget);

@@ -13,6 +13,7 @@ import 'package:crema/theme/app_theme.dart';
 import 'package:crema/widgets/profiling/chart_viewport.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -258,7 +259,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('settings edits the profile, persists it and shows version v26', (
+  testWidgets('settings edits the profile, persists it and shows version v27', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -272,9 +273,17 @@ void main() {
     addTearDown(deps.brew.dispose);
     addTearDown(deps.scale.dispose);
 
+    PackageInfo.setMockInitialValues(
+      appName: 'Crema',
+      packageName: 'com.thanawutwongkongkeaw.crema',
+      version: '1.25.0',
+      buildNumber: '27',
+      buildSignature: '',
+    );
+
     await tester.pumpWidget(_wrap(deps, Scaffold(body: SettingsScreen())));
     await tester.pumpAndSettle();
-    expect(find.text('Crema 1.24.0 · v26'), findsOneWidget);
+    expect(find.text('Crema 1.25.0 · v27'), findsOneWidget);
     expect(find.text('Extraction profile'), findsOneWidget);
     expect(find.textContaining('main 2.00 g/s'), findsOneWidget);
 

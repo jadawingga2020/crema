@@ -457,8 +457,8 @@ class _DeviceTile extends StatelessWidget {
                         child: Text(
                           s.matchLabel,
                           style: AppType.label.copyWith(
-                            fontSize: 7.5,
-                            letterSpacing: 0.8,
+                            fontSize: 9.5,
+                            letterSpacing: 0.6,
                             color: AppColors.good,
                           ),
                         ),

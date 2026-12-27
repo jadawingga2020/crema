@@ -250,7 +250,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(deps.brew.isExtracting, isTrue);
-    expect(find.text('ช็อตสด'), findsWidgets);
+    expect(find.text('เอสเพรสโซ'), findsWidgets);
+    expect(find.text('กำลังชง'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     deps.brew.cancel();

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_language.dart';
@@ -340,15 +341,12 @@ class SettingsScreen extends StatelessWidget {
             Center(
               child: Column(
                 children: [
-                  Text(
-                    'Crema 1.24.0 · v26',
-                    style: AppType.caption.copyWith(fontSize: 11),
-                  ),
+                  _AppVersionLabel(update: update),
                   const SizedBox(height: 3),
                   Text(
                     s.builtFor,
                     style: AppType.caption.copyWith(
-                      fontSize: 9.5,
+                      fontSize: 10.5,
                       color: AppColors.textMuted,
                     ),
                   ),
@@ -356,8 +354,8 @@ class SettingsScreen extends StatelessWidget {
                   Text(
                     s.notAffiliated,
                     style: AppType.caption.copyWith(
-                      fontSize: 9,
-                      color: AppColors.textMuted.withValues(alpha: 0.7),
+                      fontSize: 10,
+                      color: AppColors.textMuted.withValues(alpha: 0.8),
                     ),
                   ),
                 ],
@@ -411,6 +409,39 @@ class SettingsScreen extends StatelessWidget {
     if (confirmed == true) {
       await repo.clear();
     }
+  }
+}
+
+class _AppVersionLabel extends StatefulWidget {
+  const _AppVersionLabel({this.update});
+
+  final UpdateController? update;
+
+  @override
+  State<_AppVersionLabel> createState() => _AppVersionLabelState();
+}
+
+class _AppVersionLabelState extends State<_AppVersionLabel> {
+  String? _loadedLabel;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.update == null) {
+      PackageInfo.fromPlatform().then((info) {
+        if (!mounted) return;
+        final build = info.buildNumber.isEmpty ? '' : ' · v${info.buildNumber}';
+        setState(() => _loadedLabel = 'Crema ${info.version}$build');
+      }).catchError((_) {});
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = widget.update != null
+        ? 'Crema ${widget.update!.currentDisplayVersion}'
+        : (_loadedLabel ?? 'Crema');
+    return Text(text, style: AppType.caption.copyWith(fontSize: 11));
   }
 }
 
@@ -776,8 +807,18 @@ class _VoiceAssistantCard extends StatelessWidget {
               onChanged: voice.setEnabled,
             ),
           ),
-          const _RowDivider(),
-          _SettingsRow(
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 220),
+            crossFadeState: enabled
+                ? CrossFadeState.showFirst
+                : CrossFadeState.showSecond,
+            sizeCurve: Curves.easeOutCubic,
+            secondChild: const SizedBox.shrink(),
+            firstChild: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _RowDivider(),
+                _SettingsRow(
             key: const ValueKey('settings-voice-language-row'),
             icon: LucideIcons.languages,
             title: s.voiceLanguageTitle,
@@ -955,6 +996,9 @@ class _VoiceAssistantCard extends StatelessWidget {
                     }
                   },
                 ),
+              ],
+            ),
+          ),
               ],
             ),
           ),
