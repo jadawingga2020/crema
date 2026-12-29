@@ -858,5 +858,172 @@ void main() {
         tester.view.resetDevicePixelRatio();
       }
     });
+
+    test('coffee dose & yield persist, duplicate, snapshot, and load v28 JSON',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repo = RecipeRepository(prefs);
+      await repo.load();
+
+      // Old v28 recipe without coffeeDoseGrams / espressoYieldGrams.
+      final legacy = DrinkRecipe.fromJson({
+        'id': 'legacy-1',
+        'name': 'Legacy Drink',
+        'ingredients': const [],
+        'createdAt': '2026-12-29T08:00:00.000',
+        'updatedAt': '2026-12-29T08:00:00.000',
+      });
+      expect(legacy.hasCoffeeSpec, isFalse);
+      expect(legacy.coffeeDoseGrams, isNull);
+      expect(legacy.espressoYieldGrams, isNull);
+      expect(legacy.brewRatio, isNull);
+
+      // Iced Latte with 18 g beans -> 36 g espresso + 150 g milk.
+      final latte = await repo.createRecipe(
+        name: 'Iced Latte',
+        coffeeDoseGrams: 18,
+        espressoYieldGrams: 36,
+        ingredients: const [
+          RecipeIngredient(
+            id: 'milk-1',
+            name: 'Milk',
+            order: 0,
+            targetWeight: 150,
+            allowedBelow: 3,
+            allowedAbove: 5,
+          ),
+        ],
+      );
+      expect(latte.hasCoffeeSpec, isTrue);
+      expect(latte.brewRatio, closeTo(2.0, 1e-9));
+
+      final dup = await repo.duplicateRecipe(latte.id, suffix: 'Copy');
+      expect(dup.coffeeDoseGrams, 18);
+      expect(dup.espressoYieldGrams, 36);
+
+      // Save session snapshot via RecipeWeighingController.
+      final scale = _FakeScaleController(prefs: prefs);
+      final ownership = ScaleOwnershipCoordinator();
+      final ctrl = RecipeWeighingController(
+        scale: scale,
+        repository: repo,
+        ownership: ownership,
+        enableStaleTimer: false,
+      );
+      ctrl.startSession(latte);
+      ctrl.tareAndStart();
+      scale.emit(150);
+      await Future<void>.delayed(Duration.zero);
+      final session = await ctrl.confirmNext();
+      expect(session!.coffeeDoseGrams, 18);
+      expect(session.espressoYieldGrams, 36);
+      expect(session.brewRatio, closeTo(2.0, 1e-9));
+
+      // Edit recipe template dose/yield -> historical session remains unchanged.
+      await repo.updateRecipe(
+        latte.copyWith(coffeeDoseGrams: 20, espressoYieldGrams: 40),
+      );
+      final reloaded = RecipeRepository(prefs);
+      await reloaded.load();
+      expect(reloaded.recipeById(latte.id)!.coffeeDoseGrams, 20);
+      expect(reloaded.recipeById(latte.id)!.espressoYieldGrams, 40);
+      expect(reloaded.sessionById(session.id)!.coffeeDoseGrams, 18);
+      expect(reloaded.sessionById(session.id)!.espressoYieldGrams, 36);
+
+      // Clearing optional coffee spec with null works cleanly.
+      await repo.updateRecipe(
+        latte.copyWith(coffeeDoseGrams: null, espressoYieldGrams: null),
+      );
+      expect(repo.recipeById(latte.id)!.hasCoffeeSpec, isFalse);
+
+      ctrl.dispose();
+      scale.dispose();
+    });
+
+    testWidgets(
+      'builder calculates brew ratio, leaves tolerances blank on yield shortcut, and renders CoffeeSpecBanner cleanly on 320px',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final scale = _FakeScaleController(prefs: prefs);
+        final repo = RecipeRepository(prefs);
+        await repo.load();
+        final ownership = ScaleOwnershipCoordinator();
+        final voice = VoiceAssistant(prefs: prefs, engine: _FakeTtsEngine());
+        final ctrl = RecipeWeighingController(
+          scale: scale,
+          repository: repo,
+          ownership: ownership,
+          voice: voice,
+          enableStaleTimer: false,
+        );
+        addTearDown(ctrl.dispose);
+        addTearDown(scale.dispose);
+        addTearDown(voice.dispose);
+
+        await tester.pumpWidget(
+          wrap(
+            scale: scale,
+            repo: repo,
+            ownership: ownership,
+            ctrl: ctrl,
+            voice: voice,
+            child: const RecipeBuilderScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const ValueKey('builder-recipe-name')),
+          'Iced Americano',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('builder-coffee-dose')),
+          '18',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('builder-espresso-yield')),
+          '36',
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const ValueKey('builder-brew-ratio')), findsOneWidget);
+        expect(find.text('1:2.0'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        // Tap shortcut to open Ingredient Editor with name=Espresso, target=36,
+        // and Allowed Below / Allowed Above STILL EMPTY (no forced defaults).
+        final shortcut = find.byKey(const ValueKey('builder-add-yield-step'));
+        await tester.ensureVisible(shortcut);
+        await tester.tap(shortcut);
+        await tester.pumpAndSettle();
+
+        final nameField = tester.widget<TextField>(
+          find.byKey(const ValueKey('ing-name-field')),
+        );
+        final targetField = tester.widget<TextField>(
+          find.byKey(const ValueKey('ing-target-field')),
+        );
+        final belowField = tester.widget<TextField>(
+          find.byKey(const ValueKey('ing-below-field')),
+        );
+        final aboveField = tester.widget<TextField>(
+          find.byKey(const ValueKey('ing-above-field')),
+        );
+        expect(nameField.controller!.text, 'Espresso');
+        expect(targetField.controller!.text, '36');
+        expect(belowField.controller!.text, isEmpty);
+        expect(aboveField.controller!.text, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

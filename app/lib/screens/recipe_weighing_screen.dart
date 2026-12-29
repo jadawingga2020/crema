@@ -257,6 +257,13 @@ class _RecipeWeighingScreenState extends State<RecipeWeighingScreen> {
 
                         // Horizontal step progress strip
                         _ProgressStrip(ctrl: ctrl),
+                        if (recipe.hasCoffeeSpec) ...[
+                          const SizedBox(height: 10),
+                          CoffeeSpecBanner(
+                            coffeeDoseGrams: recipe.coffeeDoseGrams,
+                            espressoYieldGrams: recipe.espressoYieldGrams,
+                          ),
+                        ],
                         const SizedBox(height: 14),
 
                         if (ctrl.phase == RecipeWeighPhase.awaitingTare)

@@ -74,12 +74,18 @@ class SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Text(
-          text.toUpperCase(),
-          style: AppType.label.copyWith(color: color ?? AppColors.textMuted),
+        Expanded(
+          child: Text(
+            text.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppType.label.copyWith(color: color ?? AppColors.textMuted),
+          ),
         ),
-        const Spacer(),
-        ?trailing,
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          trailing!,
+        ],
       ],
     );
   }

@@ -29,8 +29,12 @@ class RecipeBuilderScreen extends StatefulWidget {
 
 class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
   late final TextEditingController _nameController;
+  late final TextEditingController _doseController;
+  late final TextEditingController _yieldController;
   late List<RecipeIngredient> _ingredients;
   String? _nameError;
+  String? _doseError;
+  String? _yieldError;
   bool _saving = false;
 
   bool get _isEditing => widget.existingRecipe != null;
@@ -41,6 +45,16 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
     _nameController = TextEditingController(
       text: widget.existingRecipe?.name ?? '',
     );
+    _doseController = TextEditingController(
+      text: widget.existingRecipe?.coffeeDoseGrams == null
+          ? ''
+          : _formatOptionalInput(widget.existingRecipe!.coffeeDoseGrams!),
+    );
+    _yieldController = TextEditingController(
+      text: widget.existingRecipe?.espressoYieldGrams == null
+          ? ''
+          : _formatOptionalInput(widget.existingRecipe!.espressoYieldGrams!),
+    );
     _ingredients = widget.existingRecipe == null
         ? []
         : widget.existingRecipe!.orderedIngredients
@@ -48,9 +62,22 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
             .toList();
   }
 
+  static String _formatOptionalInput(double value) {
+    if (value == value.roundToDouble()) return value.toStringAsFixed(0);
+    return value.toString();
+  }
+
+  double? _parseOptionalGrams(String text) {
+    final normalized = text.trim().replaceAll(',', '.');
+    if (normalized.isEmpty) return null;
+    return double.tryParse(normalized);
+  }
+
   @override
   void dispose() {
     _nameController.dispose();
+    _doseController.dispose();
+    _yieldController.dispose();
     super.dispose();
   }
 
@@ -60,7 +87,11 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
     }
   }
 
-  Future<void> _openIngredientEditor({int? index}) async {
+  Future<void> _openIngredientEditor({
+    int? index,
+    String? initialName,
+    double? initialTarget,
+  }) async {
     final existing = index == null ? null : _ingredients[index];
     final result = await showModalBottomSheet<RecipeIngredient?>(
       context: context,
@@ -69,6 +100,8 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
       barrierColor: Colors.black.withValues(alpha: 0.65),
       builder: (_) => _IngredientEditorSheet(
         existing: existing,
+        initialName: initialName,
+        initialTarget: initialTarget,
         nextOrder: index ?? _ingredients.length,
       ),
     );
@@ -103,12 +136,36 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
   Future<void> _save() async {
     final s = context.strings;
     final name = _nameController.text.trim();
+    final doseRaw = _doseController.text.trim();
+    final yieldRaw = _yieldController.text.trim();
+    final dose = _parseOptionalGrams(doseRaw);
+    final yieldG = _parseOptionalGrams(yieldRaw);
+
+    String? nameErr;
+    String? doseErr;
+    String? yieldErr;
     if (name.isEmpty) {
-      setState(() => _nameError = s.recipeBuilderNameRequired);
+      nameErr = s.recipeBuilderNameRequired;
+    }
+    if (doseRaw.isNotEmpty && (dose == null || !dose.isFinite || dose <= 0)) {
+      doseErr = s.coffeeSpecDoseInvalid;
+    }
+    if (yieldRaw.isNotEmpty &&
+        (yieldG == null || !yieldG.isFinite || yieldG <= 0)) {
+      yieldErr = s.coffeeSpecYieldInvalid;
+    }
+    if (nameErr != null || doseErr != null || yieldErr != null) {
+      setState(() {
+        _nameError = nameErr;
+        _doseError = doseErr;
+        _yieldError = yieldErr;
+      });
       return;
     }
     setState(() {
       _nameError = null;
+      _doseError = null;
+      _yieldError = null;
       _saving = true;
     });
     _syncOrders();
@@ -119,12 +176,16 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
           widget.existingRecipe!.copyWith(
             name: name,
             ingredients: _ingredients,
+            coffeeDoseGrams: dose,
+            espressoYieldGrams: yieldG,
           ),
         );
       } else {
         await repo.createRecipe(
           name: name,
           ingredients: _ingredients,
+          coffeeDoseGrams: dose,
+          espressoYieldGrams: yieldG,
         );
       }
       if (!mounted) return;
@@ -293,7 +354,46 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 18),
+                      SectionLabel(s.coffeeSpecSectionLabel),
+                      const SizedBox(height: 8),
+                      _CoffeeSpecCard(
+                        doseController: _doseController,
+                        yieldController: _yieldController,
+                        doseError: _doseError,
+                        yieldError: _yieldError,
+                        onChanged: () => setState(() {
+                          _doseError = null;
+                          _yieldError = null;
+                        }),
+                        onAddYieldStep: () {
+                          final yieldG = _parseOptionalGrams(
+                            _yieldController.text,
+                          );
+                          if (yieldG == null || !yieldG.isFinite || yieldG <= 0) {
+                            return;
+                          }
+                          _openIngredientEditor(
+                            initialName: s.coffeeSpecStepName,
+                            initialTarget: yieldG,
+                          );
+                        },
+                        canAddYieldStep: () {
+                          final yieldG = _parseOptionalGrams(
+                            _yieldController.text,
+                          );
+                          return yieldG != null && yieldG.isFinite && yieldG > 0;
+                        }(),
+                        ratio: () {
+                          final d = _parseOptionalGrams(_doseController.text);
+                          final y = _parseOptionalGrams(_yieldController.text);
+                          if (d == null || y == null || d <= 0 || y <= 0) {
+                            return null;
+                          }
+                          return y / d;
+                        }(),
+                      ),
+                      const SizedBox(height: 14),
                       GlassCard(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -607,14 +707,233 @@ class _IngredientCard extends StatelessWidget {
   }
 }
 
+class _CoffeeSpecCard extends StatelessWidget {
+  const _CoffeeSpecCard({
+    required this.doseController,
+    required this.yieldController,
+    required this.onChanged,
+    required this.onAddYieldStep,
+    required this.canAddYieldStep,
+    this.doseError,
+    this.yieldError,
+    this.ratio,
+  });
+
+  final TextEditingController doseController;
+  final TextEditingController yieldController;
+  final VoidCallback onChanged;
+  final VoidCallback onAddYieldStep;
+  final bool canAddYieldStep;
+  final String? doseError;
+  final String? yieldError;
+  final double? ratio;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    return GlassCard(
+      padding: const EdgeInsets.all(14),
+      radius: 18,
+      borderColor: AppColors.amber.withValues(alpha: 0.22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                LucideIcons.coffee,
+                size: 16,
+                color: AppColors.amberSoft,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  s.coffeeSpecHelper,
+                  style: AppType.caption.copyWith(
+                    fontSize: 11.5,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.coffeeSpecDoseLabel.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.label,
+                ),
+                const SizedBox(height: 6),
+                    TextField(
+                      key: const ValueKey('builder-coffee-dose'),
+                      controller: doseController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'^\d*\.?\d*'),
+                        ),
+                      ],
+                      style: AppType.mono.copyWith(fontSize: 15.5),
+                      onChanged: (_) => onChanged(),
+                      decoration: _specInputDecoration(
+                        s.coffeeSpecDoseHint,
+                        doseError,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  s.coffeeSpecYieldLabel.toUpperCase(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.label,
+                ),
+                const SizedBox(height: 6),
+                    TextField(
+                      key: const ValueKey('builder-espresso-yield'),
+                      controller: yieldController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r'^\d*\.?\d*'),
+                        ),
+                      ],
+                      style: AppType.mono.copyWith(fontSize: 15.5),
+                      onChanged: (_) => onChanged(),
+                      decoration: _specInputDecoration(
+                        s.coffeeSpecYieldHint,
+                        yieldError,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (ratio != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.amber.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Text(
+                    s.coffeeSpecRatioLabel,
+                    style: AppType.label.copyWith(
+                      fontSize: 9.5,
+                      color: AppColors.amberSoft,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '1:${ratio!.toStringAsFixed(1)}',
+                    key: const ValueKey('builder-brew-ratio'),
+                    style: AppType.mono.copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.amberSoft,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (canAddYieldStep) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const ValueKey('builder-add-yield-step'),
+                onPressed: onAddYieldStep,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  backgroundColor: AppColors.white06,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                    side: const BorderSide(color: AppColors.stroke),
+                  ),
+                ),
+                icon: const Icon(
+                  LucideIcons.plus,
+                  size: 14,
+                  color: AppColors.amberSoft,
+                ),
+                label: Text(
+                  s.coffeeSpecUseAsStep,
+                  style: AppType.caption.copyWith(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.amberSoft,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  InputDecoration _specInputDecoration(String hint, String? errorText) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: AppType.bodySoft.copyWith(color: AppColors.textMuted),
+      errorText: errorText,
+      filled: true,
+      fillColor: AppColors.white06,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.stroke),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.stroke),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: AppColors.amber),
+      ),
+    );
+  }
+}
+
 class _IngredientEditorSheet extends StatefulWidget {
   const _IngredientEditorSheet({
     required this.nextOrder,
     this.existing,
+    this.initialName,
+    this.initialTarget,
   });
 
   final RecipeIngredient? existing;
   final int nextOrder;
+  final String? initialName;
+  final double? initialTarget;
 
   @override
   State<_IngredientEditorSheet> createState() => _IngredientEditorSheetState();
@@ -631,9 +950,10 @@ class _IngredientEditorSheetState extends State<_IngredientEditorSheet> {
   void initState() {
     super.initState();
     final e = widget.existing;
-    _name = TextEditingController(text: e?.name ?? '');
+    _name = TextEditingController(text: e?.name ?? widget.initialName ?? '');
+    final targetVal = e?.targetWeight ?? widget.initialTarget;
     _target = TextEditingController(
-      text: e?.targetWeight == null ? '' : _formatInput(e!.targetWeight!),
+      text: targetVal == null ? '' : _formatInput(targetVal),
     );
     // Explicitly NEVER pre-fill any default tolerance!
     _below = TextEditingController(

@@ -104,6 +104,8 @@ class RecipeRepository extends ChangeNotifier {
   Future<DrinkRecipe> createRecipe({
     required String name,
     required List<RecipeIngredient> ingredients,
+    double? coffeeDoseGrams,
+    double? espressoYieldGrams,
     DateTime? now,
   }) async {
     final timestamp = now ?? DateTime.now();
@@ -114,6 +116,8 @@ class RecipeRepository extends ChangeNotifier {
       ingredients: ordered,
       createdAt: timestamp,
       updatedAt: timestamp,
+      coffeeDoseGrams: coffeeDoseGrams,
+      espressoYieldGrams: espressoYieldGrams,
     );
     _recipes = [recipe, ..._recipes];
     await _persistRecipes();
@@ -174,6 +178,8 @@ class RecipeRepository extends ChangeNotifier {
       ingredients: clonedIngredients,
       createdAt: timestamp,
       updatedAt: timestamp,
+      coffeeDoseGrams: original.coffeeDoseGrams,
+      espressoYieldGrams: original.espressoYieldGrams,
     );
     _recipes = [copy, ..._recipes];
     await _persistRecipes();

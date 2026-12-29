@@ -127,6 +127,14 @@ class RecipeSummaryScreen extends StatelessWidget {
                           color: AppColors.textMuted,
                         ),
                       ),
+                      if (session.hasCoffeeSpec) ...[
+                        const SizedBox(height: 12),
+                        CoffeeSpecBanner(
+                          coffeeDoseGrams: session.coffeeDoseGrams,
+                          espressoYieldGrams: session.espressoYieldGrams,
+                          compact: true,
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       Row(
                         children: [

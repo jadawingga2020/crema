@@ -1132,6 +1132,33 @@ class AppStrings {
   String get recipeBuilderNameLabel => _t('RECIPE NAME', 'ชื่อสูตร');
   String get recipeBuilderNameHint =>
       _t('Enter your drink recipe name', 'ตั้งชื่อสูตรเครื่องดื่มของคุณ');
+  String get coffeeSpecSectionLabel =>
+      _t('COFFEE SPEC (OPTIONAL)', 'สัดส่วนกาแฟ (ไม่บังคับ)');
+  String get coffeeSpecHelper => _t(
+        'Record the coffee bean dose and espresso extraction yield for this drink.',
+        'บันทึกปริมาณเมล็ดกาแฟที่ใช้และน้ำหนักที่สกัดออกมาสำหรับเมนูนี้ (เช่น ลาเต้เย็น / อเมริกาโน่เย็น)',
+      );
+  String get coffeeSpecDoseLabel => _t('COFFEE DOSE (g)', 'เมล็ดกาแฟ (g)');
+  String get coffeeSpecYieldLabel =>
+      _t('YIELD OUT (g)', 'สกัดออก (g)');
+  String get coffeeSpecDoseHint => _t('e.g. 18', 'เช่น 18');
+  String get coffeeSpecYieldHint => _t('e.g. 36', 'เช่น 36');
+  String get coffeeSpecRatioLabel => _t('BREW RATIO', 'อัตราส่วน');
+  String get coffeeSpecDoseShort => _t('Dose', 'เมล็ด');
+  String get coffeeSpecYieldShort => _t('Yield', 'สกัด');
+  String get coffeeSpecDoseInvalid => _t(
+        'Coffee bean dose must be greater than 0.',
+        'ปริมาณเมล็ดกาแฟต้องมากกว่า 0',
+      );
+  String get coffeeSpecYieldInvalid => _t(
+        'Espresso yield must be greater than 0.',
+        'ปริมาณน้ำกาแฟที่สกัดออกต้องมากกว่า 0',
+      );
+  String get coffeeSpecUseAsStep => _t(
+        'Add yield as weighing step',
+        'เพิ่มเป็นขั้นตอนชั่งช็อตกาแฟ',
+      );
+  String get coffeeSpecStepName => _t('Espresso', 'Espresso');
   String get recipeBuilderIngredientsLabel => _t('INGREDIENTS', 'ส่วนผสม');
   String get recipeBuilderAddIngredient =>
       _t('Add ingredient', 'เพิ่มส่วนผสม');
@@ -1166,9 +1193,9 @@ class AppStrings {
   String get ingredientTargetLabel =>
       _t('TARGET WEIGHT (g)', 'น้ำหนักเป้าหมาย (g)');
   String get ingredientBelowLabel =>
-      _t('ALLOWED BELOW (g)', 'ยอมให้ต่ำกว่า (g)');
+      _t('BELOW TOL (g)', 'ต่ำกว่าได้ (g)');
   String get ingredientAboveLabel =>
-      _t('ALLOWED ABOVE (g)', 'ยอมให้เกินได้ (g)');
+      _t('ABOVE TOL (g)', 'เกินได้ (g)');
   String get ingredientRangePreview =>
       _t('ACCEPTABLE RANGE', 'ช่วงน้ำหนักที่ยอมรับได้');
   String get ingredientSave => _t('Save ingredient', 'บันทึกส่วนผสม');

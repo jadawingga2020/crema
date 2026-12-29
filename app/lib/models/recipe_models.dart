@@ -129,6 +129,8 @@ class DrinkRecipe {
     required this.ingredients,
     required this.createdAt,
     required this.updatedAt,
+    this.coffeeDoseGrams,
+    this.espressoYieldGrams,
   });
 
   final String id;
@@ -136,6 +138,26 @@ class DrinkRecipe {
   final List<RecipeIngredient> ingredients;
   final DateTime createdAt;
   final DateTime updatedAt;
+
+  /// Optional coffee bean dose used for this drink (grams).
+  final double? coffeeDoseGrams;
+
+  /// Optional target espresso extraction yield for this drink (grams).
+  final double? espressoYieldGrams;
+
+  /// True when either [coffeeDoseGrams] or [espressoYieldGrams] is recorded.
+  bool get hasCoffeeSpec =>
+      coffeeDoseGrams != null || espressoYieldGrams != null;
+
+  /// Computed brew ratio (`yield / dose`) when both values are positive.
+  double? get brewRatio {
+    final dose = coffeeDoseGrams;
+    final yieldG = espressoYieldGrams;
+    if (dose == null || yieldG == null || dose <= 0 || yieldG <= 0) {
+      return null;
+    }
+    return yieldG / dose;
+  }
 
   /// Ingredients sorted by their explicit [RecipeIngredient.order].
   List<RecipeIngredient> get orderedIngredients {
@@ -162,6 +184,8 @@ class DrinkRecipe {
     List<RecipeIngredient>? ingredients,
     DateTime? createdAt,
     DateTime? updatedAt,
+    Object? coffeeDoseGrams = _unset,
+    Object? espressoYieldGrams = _unset,
   }) {
     return DrinkRecipe(
       id: id ?? this.id,
@@ -169,6 +193,12 @@ class DrinkRecipe {
       ingredients: ingredients ?? this.ingredients,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      coffeeDoseGrams: identical(coffeeDoseGrams, _unset)
+          ? this.coffeeDoseGrams
+          : (coffeeDoseGrams as num?)?.toDouble(),
+      espressoYieldGrams: identical(espressoYieldGrams, _unset)
+          ? this.espressoYieldGrams
+          : (espressoYieldGrams as num?)?.toDouble(),
     );
   }
 
@@ -178,6 +208,9 @@ class DrinkRecipe {
         'ingredients': orderedIngredients.map((i) => i.toJson()).toList(),
         'createdAt': createdAt.toIso8601String(),
         'updatedAt': updatedAt.toIso8601String(),
+        if (coffeeDoseGrams != null) 'coffeeDoseGrams': coffeeDoseGrams,
+        if (espressoYieldGrams != null)
+          'espressoYieldGrams': espressoYieldGrams,
       };
 
   factory DrinkRecipe.fromJson(Map<String, dynamic> json) {
@@ -202,6 +235,8 @@ class DrinkRecipe {
       ingredients: parsed,
       createdAt: created,
       updatedAt: updated,
+      coffeeDoseGrams: (json['coffeeDoseGrams'] as num?)?.toDouble(),
+      espressoYieldGrams: (json['espressoYieldGrams'] as num?)?.toDouble(),
     );
   }
 }
@@ -364,6 +399,8 @@ class RecipeSession {
     this.demo = false,
     this.scaleName,
     this.scaleId,
+    this.coffeeDoseGrams,
+    this.espressoYieldGrams,
   });
 
   final String id;
@@ -378,6 +415,20 @@ class RecipeSession {
   final bool demo;
   final String? scaleName;
   final String? scaleId;
+  final double? coffeeDoseGrams;
+  final double? espressoYieldGrams;
+
+  bool get hasCoffeeSpec =>
+      coffeeDoseGrams != null || espressoYieldGrams != null;
+
+  double? get brewRatio {
+    final dose = coffeeDoseGrams;
+    final yieldG = espressoYieldGrams;
+    if (dose == null || yieldG == null || dose <= 0 || yieldG <= 0) {
+      return null;
+    }
+    return yieldG / dose;
+  }
 
   int get withinOrExactCount => ingredients
       .where(
@@ -410,6 +461,9 @@ class RecipeSession {
         'demo': demo,
         if (scaleName != null) 'scaleName': scaleName,
         if (scaleId != null) 'scaleId': scaleId,
+        if (coffeeDoseGrams != null) 'coffeeDoseGrams': coffeeDoseGrams,
+        if (espressoYieldGrams != null)
+          'espressoYieldGrams': espressoYieldGrams,
       };
 
   factory RecipeSession.fromJson(Map<String, dynamic> json) {
@@ -446,6 +500,8 @@ class RecipeSession {
       demo: (json['demo'] as bool?) ?? false,
       scaleName: json['scaleName'] as String?,
       scaleId: json['scaleId'] as String?,
+      coffeeDoseGrams: (json['coffeeDoseGrams'] as num?)?.toDouble(),
+      espressoYieldGrams: (json['espressoYieldGrams'] as num?)?.toDouble(),
     );
   }
 }

@@ -372,6 +372,8 @@ class RecipeWeighingController extends ChangeNotifier {
       demo: _isDemoSession,
       scaleName: _isDemoSession ? 'Demo scale' : scale.deviceName,
       scaleId: _isDemoSession ? null : scale.boundDeviceId,
+      coffeeDoseGrams: recipe.coffeeDoseGrams,
+      espressoYieldGrams: recipe.espressoYieldGrams,
     );
 
     _lastCompletedSession = session;

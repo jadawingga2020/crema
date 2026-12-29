@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../l10n/localization.dart';
 import '../../models/recipe_models.dart';
@@ -258,6 +259,86 @@ class ToleranceRangeBar extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// Compact banner showing a recipe's coffee bean dose, extraction yield,
+/// and auto-calculated brew ratio (e.g. `Dose 18.0 g → Yield 36.0 g · 1:2.0`).
+class CoffeeSpecBanner extends StatelessWidget {
+  const CoffeeSpecBanner({
+    super.key,
+    this.coffeeDoseGrams,
+    this.espressoYieldGrams,
+    this.compact = false,
+  });
+
+  final double? coffeeDoseGrams;
+  final double? espressoYieldGrams;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.strings;
+    final dose = coffeeDoseGrams;
+    final yieldG = espressoYieldGrams;
+    if (dose == null && yieldG == null) return const SizedBox.shrink();
+
+    final ratio = (dose != null && yieldG != null && dose > 0 && yieldG > 0)
+        ? yieldG / dose
+        : null;
+
+    final parts = <String>[];
+    if (dose != null && yieldG != null) {
+      parts.add(
+        '${s.coffeeSpecDoseShort} ${formatRecipeGrams(dose)} → '
+        '${s.coffeeSpecYieldShort} ${formatRecipeGrams(yieldG)}',
+      );
+    } else if (dose != null) {
+      parts.add('${s.coffeeSpecDoseShort} ${formatRecipeGrams(dose)}');
+    } else if (yieldG != null) {
+      parts.add('${s.coffeeSpecYieldShort} ${formatRecipeGrams(yieldG)}');
+    }
+    if (ratio != null) {
+      parts.add('1:${ratio.toStringAsFixed(1)}');
+    }
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 10 : 12,
+        vertical: compact ? 6 : 8,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.amber.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppColors.amber.withValues(alpha: 0.24),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: compact ? MainAxisSize.min : MainAxisSize.max,
+        children: [
+          Icon(
+            LucideIcons.coffee,
+            size: compact ? 13 : 15,
+            color: AppColors.amberSoft,
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              parts.join(' · '),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.caption.copyWith(
+                fontSize: compact ? 11 : 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.amberSoft,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

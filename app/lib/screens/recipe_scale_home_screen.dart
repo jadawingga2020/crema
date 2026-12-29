@@ -411,6 +411,17 @@ class _RecipeTemplateCard extends StatelessWidget {
               ),
             ],
           ),
+          if (recipe.hasCoffeeSpec) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CoffeeSpecBanner(
+                coffeeDoseGrams: recipe.coffeeDoseGrams,
+                espressoYieldGrams: recipe.espressoYieldGrams,
+                compact: true,
+              ),
+            ),
+          ],
           if (recipe.ingredients.isNotEmpty) ...[
             const SizedBox(height: 10),
             Wrap(
