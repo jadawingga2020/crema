@@ -10,9 +10,12 @@ import 'app.dart';
 import 'l10n/app_language.dart';
 import 'services/app_update.dart';
 import 'services/ble/scale_controller.dart';
+import 'services/ble/scale_ownership.dart';
+import 'services/recipe_repository.dart';
 import 'services/shot_repository.dart';
 import 'services/voice_assistant.dart';
 import 'state/brew_controller.dart';
+import 'state/recipe_weighing_controller.dart';
 import 'state/update_controller.dart';
 
 Future<void> main() async {
@@ -21,19 +24,29 @@ Future<void> main() async {
   final prefs = await SharedPreferences.getInstance();
 
   final scale = ScaleController(prefs: prefs)..init();
+  final ownership = ScaleOwnershipCoordinator();
   final repository = ShotRepository(prefs);
   await repository.load();
+  final recipeRepository = RecipeRepository(prefs);
+  await recipeRepository.load();
   final voice = VoiceAssistant(prefs: prefs);
   final brew = BrewController(
     scale: scale,
     repository: repository,
     prefs: prefs,
     voice: voice,
+    ownership: ownership,
+  );
+  final recipeWeighing = RecipeWeighingController(
+    scale: scale,
+    repository: recipeRepository,
+    ownership: ownership,
+    voice: voice,
   );
   final locale = LocaleController(prefs);
 
-  var currentVersion = '1.25.0';
-  var currentBuild = 27;
+  var currentVersion = '1.26.0';
+  var currentBuild = 28;
   try {
     final packageInfo = await PackageInfo.fromPlatform();
     currentVersion = packageInfo.version;
@@ -53,9 +66,18 @@ Future<void> main() async {
     MultiProvider(
       providers: [
         ChangeNotifierProvider<ScaleController>.value(value: scale),
+        ChangeNotifierProvider<ScaleOwnershipCoordinator>.value(
+          value: ownership,
+        ),
         ChangeNotifierProvider<ShotRepository>.value(value: repository),
+        ChangeNotifierProvider<RecipeRepository>.value(
+          value: recipeRepository,
+        ),
         ChangeNotifierProvider<VoiceAssistant>.value(value: voice),
         ChangeNotifierProvider<BrewController>.value(value: brew),
+        ChangeNotifierProvider<RecipeWeighingController>.value(
+          value: recipeWeighing,
+        ),
         ChangeNotifierProvider<UpdateController>.value(value: updates),
       ],
       child: LocaleScope(

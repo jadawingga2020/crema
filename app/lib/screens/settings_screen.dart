@@ -982,6 +982,41 @@ class _VoiceAssistantCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.voiceRecipeAlertsTitle,
+                            style: AppType.body.copyWith(
+                              fontSize: 13,
+                              color: enabled
+                                  ? AppColors.cream
+                                  : AppColors.textMuted,
+                            ),
+                          ),
+                          Text(
+                            s.voiceRecipeAlertsSubtitle,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppType.caption.copyWith(
+                              fontSize: 10,
+                              color: AppColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch.adaptive(
+                      key: const ValueKey('voice-recipe-alerts-switch'),
+                      value: voice.recipeAlertsEnabled,
+                      onChanged: voice.setRecipeAlertsEnabled,
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 _ActionPill(
                   key: const ValueKey('settings-voice-test-button'),

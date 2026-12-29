@@ -12,6 +12,7 @@ import '../models/scale_reading.dart';
 import '../models/shot.dart';
 import '../models/time_series.dart';
 import '../services/ble/scale_controller.dart';
+import '../services/ble/scale_ownership.dart';
 import '../services/pressure/pressure_data_source.dart';
 import '../services/shot_repository.dart';
 import '../services/voice_assistant.dart';
@@ -35,6 +36,7 @@ class BrewController extends ChangeNotifier {
     Stopwatch? phaseWatch,
     PressureDataSource? pressureSource,
     this.voice,
+    this.ownership,
   }) : _watch = watch ?? Stopwatch(),
        _phaseWatch = phaseWatch ?? Stopwatch(),
        _pressureSource = pressureSource {
@@ -51,6 +53,7 @@ class BrewController extends ChangeNotifier {
   final SharedPreferences prefs;
   final PressureDataSource? _pressureSource;
   final VoiceAssistant? voice;
+  final ScaleOwnershipCoordinator? ownership;
 
   static const _kDose = 'crema.dose';
   static const _kRatio = 'crema.ratio';
@@ -431,11 +434,18 @@ class BrewController extends ChangeNotifier {
     _labeledSeries = _analysis.labeledSeries();
   }
 
+  /// True when Recipe Scale Mode currently owns the shared Bluetooth scale.
+  bool get blockedByOtherMode =>
+      ownership != null && !ownership!.canAcquire(ScaleOwner.espressoShot);
+
   /// Starts the smart shot workflow: ARMED ("Preparing your shot...") then the
   /// configured COUNTDOWN. Repeated taps while a shot already runs are ignored.
   void arm() {
     if (_phase != BrewPhase.idle && _phase != BrewPhase.completed) return;
     if (!_scaleAvailable) return;
+    if (ownership != null && !ownership!.tryAcquire(ScaleOwner.espressoShot)) {
+      return;
+    }
     _ticker?.cancel();
     _ticker = null;
     _watch
@@ -487,6 +497,7 @@ class BrewController extends ChangeNotifier {
     _paused = false;
     _scaleLost = false;
     if (scale.isDemo) scale.stopDemoShot();
+    ownership?.release(ScaleOwner.espressoShot);
     voice?.resetShot();
     _clearRun();
     _recomputeAnalysis();
@@ -502,6 +513,9 @@ class BrewController extends ChangeNotifier {
         _phase == BrewPhase.extraction ||
         _phase == BrewPhase.armed ||
         _phase == BrewPhase.countdown) {
+      return;
+    }
+    if (ownership != null && !ownership!.tryAcquire(ScaleOwner.espressoShot)) {
       return;
     }
     _ticker?.cancel();
@@ -786,6 +800,7 @@ class BrewController extends ChangeNotifier {
     _paused = false;
     _scaleLost = keepScaleLost;
     if (scale.isDemo) scale.stopDemoShot();
+    ownership?.release(ScaleOwner.espressoShot);
     voice?.resetShot();
     _clearRun();
     _recomputeAnalysis();
@@ -928,6 +943,7 @@ class BrewController extends ChangeNotifier {
       _phase = BrewPhase.idle;
       _scaleLost = false;
       if (scale.isDemo) scale.stopDemoShot();
+      ownership?.release(ScaleOwner.espressoShot);
       _clearRun();
       _recomputeAnalysis();
       notifyListeners();
@@ -939,6 +955,7 @@ class BrewController extends ChangeNotifier {
     _scaleLost = false;
     _completedAtWall = completedAt;
     if (scale.isDemo) scale.stopDemoShot();
+    ownership?.release(ScaleOwner.espressoShot);
 
     final duration = math.max(0.1, extractionDuration);
     _curve.add(
@@ -1046,6 +1063,7 @@ class BrewController extends ChangeNotifier {
     _paused = false;
     _scaleLost = false;
     if (scale.isDemo) scale.enableDemo();
+    ownership?.release(ScaleOwner.espressoShot);
     voice?.resetShot();
     _clearRun();
     _recomputeAnalysis();
@@ -1056,6 +1074,7 @@ class BrewController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _ticker?.cancel();
+    ownership?.release(ScaleOwner.espressoShot);
     scale.removeListener(_onScaleChanged);
     _scaleSub?.cancel();
     _pressureSub?.cancel();

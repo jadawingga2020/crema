@@ -111,6 +111,12 @@ class _BrewScreenState extends State<BrewScreen> with WidgetsBindingObserver {
       return;
     }
     if (scale.status == ScaleStatus.connecting) return;
+    if (brew.blockedByOtherMode) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.strings.recipeScaleOwnedByRecipe)),
+      );
+      return;
+    }
     if (brew.haptics) HapticFeedback.mediumImpact();
     // Full v16 smart workflow for both real BLE scales and demo mode:
     // ARMED -> COUNTDOWN -> PRE_INFUSION -> EXTRACTION -> COMPLETED.

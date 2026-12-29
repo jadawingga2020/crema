@@ -20,6 +20,7 @@ class CremaNavBar extends StatelessWidget {
 
   static const _icons = [
     LucideIcons.coffee,
+    LucideIcons.scale,
     LucideIcons.history,
     LucideIcons.slidersHorizontal,
   ];
@@ -27,7 +28,7 @@ class CremaNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.strings;
-    final labels = [s.navBrew, s.navHistory, s.navSettings];
+    final labels = [s.navBrew, s.navRecipeScale, s.navHistory, s.navSettings];
     final bottom = MediaQuery.paddingOf(context).bottom;
     // Keep a clear gap above Android's gesture bar / three-button navigation
     // so the tab pills never touch the system back button.

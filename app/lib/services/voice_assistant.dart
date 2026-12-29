@@ -5,6 +5,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_language.dart';
+import '../models/recipe_models.dart';
 
 /// Shot lifecycle events spoken by [VoiceAssistant].
 enum VoiceEvent {
@@ -121,6 +122,7 @@ class VoiceAssistant extends ChangeNotifier {
   static const _kEventFirstDrip = 'crema.voice.event.firstDrip';
   static const _kEventStop = 'crema.voice.event.stop';
   static const _kEventSaved = 'crema.voice.event.saved';
+  static const _kRecipeAlertsEnabled = 'crema.voice.recipeAlerts';
 
   static const double minRate = 0.2;
   static const double maxRate = 1.0;
@@ -148,6 +150,16 @@ class VoiceAssistant extends ChangeNotifier {
   static const String englishTestPhrase =
       'Crema voice assistant is ready for extraction.';
 
+  // Recipe Scale Mode critical tolerance-alert phrases (exact required copy).
+  static const String thaiRecipeBelowPhrase =
+      'น้ำหนักต่ำกว่าช่วงที่กำหนดแล้วค่ะ';
+  static const String thaiRecipeAbovePhrase =
+      'น้ำหนักเกินช่วงที่กำหนดแล้วค่ะ';
+  static const String englishRecipeBelowPhrase =
+      'Ingredient weight is below the allowed range.';
+  static const String englishRecipeAbovePhrase =
+      'Ingredient weight is above the allowed range.';
+
   bool _enabled = true;
   AppLanguage _language = AppLanguage.th;
   double _rate = defaultRate;
@@ -160,6 +172,9 @@ class VoiceAssistant extends ChangeNotifier {
     VoiceEvent.saved: true,
   };
 
+  bool _recipeAlertsEnabled = true;
+  ToleranceStatus? _lastRecipeAlertStatus;
+
   final Set<VoiceEvent> _spokenThisShot = <VoiceEvent>{};
   bool _engineConfigured = false;
   bool _available = true;
@@ -169,6 +184,7 @@ class VoiceAssistant extends ChangeNotifier {
   bool _disposed = false;
 
   bool get enabled => _enabled;
+  bool get recipeAlertsEnabled => _recipeAlertsEnabled;
   AppLanguage get language => _language;
   double get rate => _rate;
   double get volume => _volume;
@@ -191,6 +207,29 @@ class VoiceAssistant extends ChangeNotifier {
     return lang == AppLanguage.th ? thaiTestPhrase : englishTestPhrase;
   }
 
+  /// Exact spoken alert phrase for out-of-range Recipe Scale weights, or
+  /// `null` for acceptable statuses ([ToleranceStatus.withinRange] and
+  /// [ToleranceStatus.exactTarget], including boundary equality).
+  String? recipeAlertPhraseFor(
+    ToleranceStatus status, {
+    AppLanguage? overrideLanguage,
+  }) {
+    final lang = overrideLanguage ?? _language;
+    switch (status) {
+      case ToleranceStatus.belowRange:
+        return lang == AppLanguage.th
+            ? thaiRecipeBelowPhrase
+            : englishRecipeBelowPhrase;
+      case ToleranceStatus.aboveRange:
+        return lang == AppLanguage.th
+            ? thaiRecipeAbovePhrase
+            : englishRecipeAbovePhrase;
+      case ToleranceStatus.withinRange:
+      case ToleranceStatus.exactTarget:
+        return null;
+    }
+  }
+
   void _loadPrefs() {
     _enabled = prefs.getBool(_kEnabled) ?? true;
     final storedLang = prefs.getString(_kLanguage);
@@ -210,6 +249,7 @@ class VoiceAssistant extends ChangeNotifier {
         prefs.getBool(_kEventFirstDrip) ?? true;
     _eventEnabled[VoiceEvent.stop] = prefs.getBool(_kEventStop) ?? true;
     _eventEnabled[VoiceEvent.saved] = prefs.getBool(_kEventSaved) ?? true;
+    _recipeAlertsEnabled = prefs.getBool(_kRecipeAlertsEnabled) ?? true;
   }
 
   static String _keyFor(VoiceEvent event) {
@@ -267,6 +307,45 @@ class VoiceAssistant extends ChangeNotifier {
     _eventEnabled[event] = value;
     prefs.setBool(_keyFor(event), value);
     notifyListeners();
+  }
+
+  void setRecipeAlertsEnabled(bool value) {
+    if (_recipeAlertsEnabled == value) return;
+    _recipeAlertsEnabled = value;
+    prefs.setBool(_kRecipeAlertsEnabled, value);
+    notifyListeners();
+  }
+
+  /// Clears recipe-step alert deduplication so the next ingredient (or a
+  /// reweigh) can announce out-of-range status fresh.
+  void resetRecipeStep() {
+    _lastRecipeAlertStatus = null;
+  }
+
+  /// Announces an out-of-range Recipe Scale weight with strict deduplication.
+  ///
+  /// - Speaks ONLY for [ToleranceStatus.belowRange] and
+  ///   [ToleranceStatus.aboveRange].
+  /// - NEVER speaks for [ToleranceStatus.withinRange] or
+  ///   [ToleranceStatus.exactTarget] (including Min/Max boundary equality).
+  /// - Does not repeat the same status continuously, but WILL speak when the
+  ///   status transitions from below to above (or back).
+  /// - Never alters shot-analyzer deduplication state.
+  bool announceRecipeAlert(ToleranceStatus status) {
+    if (_disposed) return false;
+    if (!_enabled || !_recipeAlertsEnabled) return false;
+
+    final phrase = recipeAlertPhraseFor(status);
+    if (phrase == null) {
+      // Returning to an acceptable range clears the previous alert state so a
+      // subsequent drift out of range is properly announced again.
+      _lastRecipeAlertStatus = null;
+      return false;
+    }
+    if (_lastRecipeAlertStatus == status) return false;
+    _lastRecipeAlertStatus = status;
+    unawaited(_enqueueSpeak(phrase, interrupt: true));
+    return true;
   }
 
   /// Clears per-shot deduplication flags so the next shot announces every

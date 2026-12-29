@@ -1,3 +1,5 @@
+import '../analysis/tolerance_engine.dart';
+import '../models/recipe_models.dart';
 import '../models/shot.dart';
 import '../models/time_series.dart';
 import 'app_language.dart';
@@ -19,11 +21,16 @@ class AppStrings {
   // ---------------------------------------------------------------- navigation
 
   String get navBrew => _t('Brew', 'ชง');
+  String get navRecipeScale => _t('Scale', 'สูตรชั่ง');
   String get navHistory => _t('History', 'ประวัติ');
   String get navSettings => _t('Settings', 'ตั้งค่า');
   String get navLockedWhileBrewing => _t(
     'Finish or cancel the current shot before switching tabs',
     'กรุณาหยุดหรือยกเลิกช็อตปัจจุบันก่อนสลับแท็บ',
+  );
+  String get navLockedWhileWeighing => _t(
+    'Finish or exit the active recipe weighing session first',
+    'กรุณาจบหรือออกจากโหมดชั่งสูตรที่กำลังทำงานอยู่ก่อนสลับแท็บ',
   );
 
   // ---------------------------------------------------------------- connection
@@ -1059,4 +1066,283 @@ class AppStrings {
         'Uses device TTS (prefers female voice when available)',
         'ใช้เสียง TTS ของเครื่อง (เลือกเสียงผู้หญิงอัตโนมัติถ้ามี)',
       );
+  String get voiceRecipeAlertsTitle => _t(
+        'Recipe Scale range alerts',
+        'แจ้งเตือนช่วงน้ำหนักสูตรชั่ง',
+      );
+  String get voiceRecipeAlertsSubtitle => _t(
+        'Spoken only when stable weight is below or above your allowed range',
+        'พูดแจ้งเฉพาะเมื่อน้ำหนักนิ่งและต่ำกว่าหรือเกินช่วงที่ตั้งไว้เท่านั้น',
+      );
+
+  // ------------------------------------------------------- recipe scale mode
+
+  String get recipeScaleTitle => _t('Recipe Scale', 'โหมดชั่งสูตร');
+  String get recipeScaleSubtitle => _t(
+        'Create custom recipes and weigh each ingredient step-by-step.',
+        'สร้างสูตรเครื่องดื่มเองและชั่งส่วนผสมทีละรายการอย่างแม่นยำ',
+      );
+  String get recipeScaleNew => _t('New recipe', 'สร้างสูตรใหม่');
+  String get recipeScaleHistory => _t('History', 'ประวัติชั่ง');
+  String get recipeScaleEmptyTitle => _t(
+        'No custom recipes yet',
+        'ยังไม่มีสูตรเครื่องดื่มของคุณ',
+      );
+  String get recipeScaleEmptyBody => _t(
+        'Create your own drink recipe with custom ingredients, target weights, and allowed below/above tolerances.',
+        'สร้างสูตรเองได้อย่างอิสระ กำหนดส่วนผสม น้ำหนักเป้าหมาย และค่าคลาดเคลื่อนด้านต่ำ/ด้านสูงเองทั้งหมด',
+      );
+  String get recipeScaleReadyBadge => _t('Ready', 'พร้อมชั่ง');
+  String get recipeScaleIncompleteBadge =>
+      _t('Setup required', 'ต้องตั้งค่าเพิ่ม');
+  String recipeScaleIngredientCount(int count) => _t(
+        count == 1 ? '1 ingredient' : '$count ingredients',
+        '$count ส่วนผสม',
+      );
+  String get recipeScaleStartWeighing => _t('Start', 'เริ่มชั่ง');
+  String get recipeScaleEdit => _t('Edit', 'แก้ไข');
+  String get recipeScaleDuplicate => _t('Duplicate', 'คัดลอก');
+  String get recipeScaleDelete => _t('Delete', 'ลบ');
+  String get recipeScaleCopySuffix => _t('Copy', 'สำเนา');
+  String get recipeScaleOwnedByEspresso => _t(
+        'Espresso Shot Analyzer is using the scale right now. Finish or cancel the active shot first.',
+        'โหมดสกัดเอสเพรสโซกำลังใช้งานเครื่องชั่งอยู่ กรุณาจบหรือยกเลิกช็อตปัจจุบันก่อน',
+      );
+  String get recipeScaleOwnedByRecipe => _t(
+        'Recipe Scale Mode is using the scale right now. Finish or cancel the weighing session first.',
+        'โหมดชั่งสูตรกำลังใช้งานเครื่องชั่งอยู่ กรุณาจบหรือออกจากการชั่งปัจจุบันก่อน',
+      );
+  String get recipeScaleConnectFirst => _t(
+        'Connect a Bluetooth scale or enable Demo mode before starting.',
+        'กรุณาเชื่อมต่อเครื่องชั่งบลูทูธหรือเปิดโหมดเดโมก่อนเริ่มชั่ง',
+      );
+  String get recipeScaleIncompleteWarning => _t(
+        'Please configure target weight and both allowed below/above tolerances for every ingredient before weighing.',
+        'กรุณากำหนดน้ำหนักเป้าหมายและค่าคลาดเคลื่อนด้านต่ำ/ด้านสูงให้ครบทุกส่วนผสมก่อนเริ่มชั่ง',
+      );
+  String get recipeScaleDeleteTitle => _t('Delete recipe?', 'ลบสูตรนี้?');
+  String recipeScaleDeleteBody(String name) => _t(
+        'Delete "$name"? Previous weighing sessions will remain safely in history.',
+        'ต้องการลบ "$name" ใช่ไหม? ประวัติการชั่งเก่าจะยังคงถูกเก็บไว้อย่างปลอดภัย',
+      );
+
+  // Recipe Builder
+  String get recipeBuilderCreateTitle => _t('Create Recipe', 'สร้างสูตรใหม่');
+  String get recipeBuilderEditTitle => _t('Edit Recipe', 'แก้ไขสูตร');
+  String get recipeBuilderNameLabel => _t('RECIPE NAME', 'ชื่อสูตร');
+  String get recipeBuilderNameHint =>
+      _t('Enter your drink recipe name', 'ตั้งชื่อสูตรเครื่องดื่มของคุณ');
+  String get recipeBuilderIngredientsLabel => _t('INGREDIENTS', 'ส่วนผสม');
+  String get recipeBuilderAddIngredient =>
+      _t('Add ingredient', 'เพิ่มส่วนผสม');
+  String get recipeBuilderNoIngredients => _t(
+        'Add your first ingredient to build this recipe.',
+        'เพิ่มส่วนผสมรายการแรกเพื่อสร้างสูตรของคุณ',
+      );
+  String get recipeBuilderSave => _t('Save recipe', 'บันทึกสูตร');
+  String get recipeBuilderNoDefaultNote => _t(
+        'No default tolerance is applied. Enter allowed below and above values for every ingredient.',
+        'ระบบไม่กำหนดค่าคลาดเคลื่อนให้อัตโนมัติ กรุณากรอกค่าต่ำกว่าและสูงกว่าที่ยอมรับเองทุกส่วนผสม',
+      );
+  String get recipeBuilderReorderHint => _t(
+        'Drag handles or use arrows to reorder steps',
+        'ลากไอคอนหรือใช้ลูกศรเพื่อเรียงลำดับส่วนผสม',
+      );
+  String get recipeBuilderNameRequired =>
+      _t('Please enter a recipe name.', 'กรุณากรอกชื่อสูตร');
+  String get recipeBuilderSaved => _t('Recipe saved', 'บันทึกสูตรแล้ว');
+  String get recipeBuilderDuplicated =>
+      _t('Recipe duplicated', 'คัดลอกสูตรแล้ว');
+  String get recipeBuilderDeleted => _t('Recipe deleted', 'ลบสูตรแล้ว');
+
+  // Ingredient editor
+  String get ingredientEditorNewTitle =>
+      _t('New Ingredient', 'เพิ่มส่วนผสม');
+  String get ingredientEditorEditTitle =>
+      _t('Edit Ingredient', 'แก้ไขส่วนผสม');
+  String get ingredientNameLabel => _t('INGREDIENT NAME', 'ชื่อส่วนผสม');
+  String get ingredientNameHint =>
+      _t('Enter ingredient name', 'กรอกชื่อส่วนผสม');
+  String get ingredientTargetLabel =>
+      _t('TARGET WEIGHT (g)', 'น้ำหนักเป้าหมาย (g)');
+  String get ingredientBelowLabel =>
+      _t('ALLOWED BELOW (g)', 'ยอมให้ต่ำกว่า (g)');
+  String get ingredientAboveLabel =>
+      _t('ALLOWED ABOVE (g)', 'ยอมให้เกินได้ (g)');
+  String get ingredientRangePreview =>
+      _t('ACCEPTABLE RANGE', 'ช่วงน้ำหนักที่ยอมรับได้');
+  String get ingredientSave => _t('Save ingredient', 'บันทึกส่วนผสม');
+  String get ingredientRemove => _t('Remove ingredient', 'ลบส่วนผสม');
+  String get ingredientRangeIncomplete => _t(
+        'Enter target, allowed below, and allowed above to preview range',
+        'กรอกเป้าหมาย ค่าต่ำกว่า และค่าสูงกว่าเพื่อดูช่วงที่ยอมรับได้',
+      );
+  String toleranceErrorText(ToleranceValidationError error) {
+    switch (error) {
+      case ToleranceValidationError.emptyName:
+        return _t('Enter an ingredient name.', 'กรุณากรอกชื่อส่วนผสม');
+      case ToleranceValidationError.missingTarget:
+        return _t('Enter target weight.', 'กรุณากรอกน้ำหนักเป้าหมาย');
+      case ToleranceValidationError.invalidTarget:
+        return _t(
+          'Target weight must be greater than 0.',
+          'น้ำหนักเป้าหมายต้องมากกว่า 0',
+        );
+      case ToleranceValidationError.missingBelow:
+        return _t(
+          'Set allowed below tolerance (enter 0 for exact).',
+          'กรุณากำหนดค่าต่ำกว่าที่ยอมรับได้ (กรอก 0 หากไม่ยอมให้ต่ำกว่า)',
+        );
+      case ToleranceValidationError.negativeBelow:
+        return _t(
+          'Allowed below cannot be negative.',
+          'ค่าต่ำกว่าที่ยอมรับได้ต้องไม่ติดลบ',
+        );
+      case ToleranceValidationError.missingAbove:
+        return _t(
+          'Set allowed above tolerance (enter 0 for exact).',
+          'กรุณากำหนดค่าเกินที่ยอมรับได้ (กรอก 0 หากไม่ยอมให้เกิน)',
+        );
+      case ToleranceValidationError.negativeAbove:
+        return _t(
+          'Allowed above cannot be negative.',
+          'ค่าเกินที่ยอมรับได้ต้องไม่ติดลบ',
+        );
+      case ToleranceValidationError.negativeMinimum:
+        return _t(
+          'Minimum allowed (Target − Below) cannot be negative.',
+          'ค่าน้ำหนักต่ำสุดที่ยอมรับได้ (เป้าหมาย − ต่ำกว่า) ต้องไม่ติดลบ',
+        );
+    }
+  }
+
+  // Tolerance statuses
+  String toleranceStatusLabel(ToleranceStatus status) {
+    switch (status) {
+      case ToleranceStatus.belowRange:
+        return _t('BELOW RANGE', 'ต่ำกว่าช่วง');
+      case ToleranceStatus.withinRange:
+        return _t('WITHIN RANGE', 'อยู่ในช่วง');
+      case ToleranceStatus.exactTarget:
+        return _t('EXACT TARGET', 'ตรงเป้าหมาย');
+      case ToleranceStatus.aboveRange:
+        return _t('ABOVE RANGE', 'เกินช่วงที่กำหนด');
+    }
+  }
+
+  // Live Weighing Screen
+  String get weighPlaceContainerTitle =>
+      _t('Place container & tare', 'วางภาชนะแล้วกด TARE');
+  String get weighPlaceContainerBody => _t(
+        'Place your cup or glass on the scale, then press TARE to save the initial baseline. You do not need to tare between ingredients.',
+        'วางภาชนะบนเครื่องชั่ง แล้วกด TARE เพื่อบันทึกน้ำหนักเริ่มต้น ไม่จำเป็นต้องกด TARE ซ้ำระหว่างส่วนผสม',
+      );
+  String get weighTareButton => _t('TARE & START', 'TARE และเริ่มชั่ง');
+  String get weighNoTareReminder => _t(
+        'No tare needed between steps — cumulative difference is calculated automatically.',
+        'ไม่ต้อง TARE ระหว่างส่วนผสม ระบบคำนวณน้ำหนักส่วนต่างให้อัตโนมัติ',
+      );
+  String get weighLiveLabel => _t('INGREDIENT WEIGHT', 'น้ำหนักส่วนผสมนี้');
+  String get weighCumulativeLabel => _t('CUMULATIVE', 'น้ำหนักสะสม');
+  String get weighReferenceLabel => _t('PREV REF', 'อ้างอิงก่อนหน้า');
+  String get weighTargetLabel => _t('TARGET', 'เป้าหมาย');
+  String get weighBelowLabel => _t('BELOW', 'ต่ำกว่าได้');
+  String get weighAboveLabel => _t('ABOVE', 'เกินได้');
+  String get weighMinLabel => _t('MIN', 'ต่ำสุด');
+  String get weighMaxLabel => _t('MAX', 'สูงสุด');
+  String get weighDiffLabel => _t('DIFF', 'ผลต่าง');
+  String get weighNext => _t('NEXT', 'ถัดไป');
+  String get weighFinish => _t('FINISH', 'เสร็จสิ้น');
+  String get weighBack => _t('BACK', 'ย้อนกลับ');
+  String get weighPause => _t('PAUSE', 'พัก');
+  String get weighResume => _t('RESUME', 'ทำต่อ');
+  String get weighReweigh => _t('REWEIGH', 'ชั่งใหม่');
+  String get weighUndo => _t('UNDO', 'เลิกทำ');
+  String get weighVoiceOn => _t('Voice ON', 'เสียงเปิด');
+  String get weighVoiceOff => _t('Voice OFF', 'เสียงปิด');
+  String get weighDemoBadge => _t('DEMO SIM', 'จำลองเดโม');
+  String get weighStable => _t('Stable', 'น้ำหนักนิ่ง');
+  String get weighUnstable => _t('Stabilizing…', 'กำลังรอให้นิ่ง…');
+  String get weighCompletedStep => _t('Completed', 'เสร็จแล้ว');
+  String get weighCurrentStep => _t('Current', 'กำลังชั่ง');
+  String get weighPendingStep => _t('Pending', 'รอชั่ง');
+  String get weighRevisingBadge =>
+      _t('REVISING RECORDED STEP', 'กำลังแก้ไขขั้นตอนที่บันทึกแล้ว');
+  String get weighSaveRevision => _t('SAVE REVISION', 'บันทึกการแก้ไข');
+  String get weighReturnCurrent => _t('Return to current', 'กลับไปขั้นตอนปัจจุบัน');
+
+  String get weighExitTitle => _t('Exit weighing session?', 'ออกจากการชั่ง?');
+  String get weighExitBody => _t(
+        'Your current in-progress weighing session will not be saved.',
+        'ข้อมูลการชั่งที่ยังไม่เสร็จจะไม่ถูกบันทึก',
+      );
+  String get weighExitConfirm => _t('Exit', 'ออก');
+
+  String get weighConfirmReviseTitle =>
+      _t('Edit confirmed step?', 'แก้ไขส่วนผสมที่ยืนยันแล้ว?');
+  String weighConfirmReviseBody(String name, double oldWeight) => _t(
+        '"$name" was already recorded at ${oldWeight.toStringAsFixed(1)} g. Reweighing will mark this entry as revised and preserve the original reading.',
+        '"$name" ถูกบันทึกไว้ที่ ${oldWeight.toStringAsFixed(1)} g แล้ว หากชั่งใหม่ระบบจะบันทึกประวัติการแก้ไขและเก็บค่าเดิมไว้อย่างชัดเจน',
+      );
+  String get weighConfirmReviseButton => _t('Reweigh step', 'ยืนยันชั่งใหม่');
+
+  String get weighReliabilityUnstable => _t(
+        'Weight is fluctuating. Wait for the reading to stabilize before confirming.',
+        'น้ำหนักยังแกว่งอยู่ กรุณารอให้น้ำหนักนิ่งก่อนกดยืนยัน',
+      );
+  String get weighReliabilityNegative => _t(
+        'Negative weight change detected. Check the scale or reweigh this step.',
+        'ตรวจพบน้ำหนักลดลงติดลบ กรุณาตรวจสอบเครื่องชั่งหรือกดชั่งใหม่',
+      );
+  String get weighReliabilityRemoved => _t(
+        'Unexpected weight removal detected. Confirm container placement before continuing.',
+        'ตรวจพบน้ำหนักหายไปกะทันหัน กรุณาตรวจสอบภาชนะบนเครื่องชั่งก่อนทำต่อ',
+      );
+  String get weighReliabilityDisconnected => _t(
+        'Scale disconnected. Reconnect before confirming — stale data will not be used.',
+        'เครื่องชั่งขาดการเชื่อมต่อ กรุณาเชื่อมต่อใหม่ก่อนยืนยัน ระบบจะไม่ใช้ค่าเก่า',
+      );
+  String get weighReliabilityStale => _t(
+        'Weight data is stale. Waiting for fresh readings from the scale.',
+        'ไม่ได้รับค่าน้ำหนักใหม่จากเครื่องชั่ง กำลังรอข้อมูลสด',
+      );
+
+  // Summary & History
+  String get recipeSummaryTitle => _t('Recipe Summary', 'สรุปผลการชั่งสูตร');
+  String get recipeSummaryTotalWeight => _t('TOTAL WEIGHT', 'น้ำหนักรวม');
+  String get recipeSummarySteps => _t('STEPS', 'จำนวนขั้นตอน');
+  String get recipeSummaryInRange => _t('ON TARGET', 'อยู่ในช่วง');
+  String get recipeSummaryRevised => _t('REVISED', 'มีการแก้ไข');
+  String get recipeSummarySnapshotNote => _t(
+        'This summary stores the exact targets and tolerances used during this session.',
+        'สรุปนี้เก็บค่าเป้าหมายและค่าคลาดเคลื่อนจริงที่ใช้ในครั้งนั้นไว้แยกจากสูตรต้นฉบับ',
+      );
+  String recipeSummaryOriginalWas(double grams) => _t(
+        'Original: ${grams.toStringAsFixed(1)} g',
+        'ค่าเดิม: ${grams.toStringAsFixed(1)} g',
+      );
+  String get recipeSummaryDone => _t('Done', 'เสร็จสิ้น');
+  String recipeSessionStatusLabel(RecipeSessionStatus status) {
+    switch (status) {
+      case RecipeSessionStatus.completed:
+        return _t('COMPLETED', 'เสร็จสมบูรณ์');
+      case RecipeSessionStatus.partial:
+        return _t('PARTIAL', 'บางส่วน');
+      case RecipeSessionStatus.cancelled:
+        return _t('CANCELLED', 'ยกเลิก');
+    }
+  }
+
+  String get recipeHistoryTitle =>
+      _t('Recipe Scale History', 'ประวัติการชั่งสูตร');
+  String get recipeHistoryEmptyTitle =>
+      _t('No weighing sessions yet', 'ยังไม่มีประวัติการชั่งสูตร');
+  String get recipeHistoryEmptyBody => _t(
+        'Complete a recipe weighing session to keep an immutable snapshot here.',
+        'ชั่งสูตรให้ครบเพื่อเก็บประวัติย้อนหลังพร้อมค่าเป้าหมายและค่าคลาดเคลื่อนของครั้งนั้น',
+      );
+  String get recipeHistorySearchHint =>
+      _t('Search recipe name…', 'ค้นหาชื่อสูตร…');
+  String get recipeHistoryDeleted =>
+      _t('Session deleted', 'ลบประวัติการชั่งแล้ว');
 }
