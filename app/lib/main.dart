@@ -45,8 +45,8 @@ Future<void> main() async {
   );
   final locale = LocaleController(prefs);
 
-  var currentVersion = '1.27.0';
-  var currentBuild = 29;
+  var currentVersion = '1.28.0';
+  var currentBuild = 30;
   try {
     final packageInfo = await PackageInfo.fromPlatform();
     currentVersion = packageInfo.version;
@@ -87,5 +87,5 @@ Future<void> main() async {
     ),
   );
   unawaited(scale.autoConnectBound());
-  unawaited(updates.checkForUpdate(silent: true));
+  unawaited(updates.checkForUpdate(silent: true, ignoreCache: true));
 }

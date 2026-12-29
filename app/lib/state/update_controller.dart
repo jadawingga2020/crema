@@ -27,7 +27,7 @@ class UpdateController extends ChangeNotifier {
 
   static const dismissedVersionKey = 'crema.update.dismissedVersion';
   static const lastCheckKey = 'crema.update.lastCheck';
-  static const silentCheckInterval = Duration(hours: 1);
+  static const silentCheckInterval = Duration(minutes: 5);
 
   final AppUpdateService service;
   final UpdatePlatform platform;
@@ -70,13 +70,23 @@ class UpdateController extends ChangeNotifier {
     return dismissed != info.versionLabel;
   }
 
-  Future<void> checkForUpdate({bool silent = false}) async {
+  Future<void> checkForUpdate({
+    bool silent = false,
+    bool ignoreCache = false,
+  }) async {
     if (isBusy) return;
-    if (silent && _recentlyChecked()) return;
+    if (silent && !ignoreCache && _recentlyChecked()) return;
 
-    _status = UpdateStatus.checking;
-    _errorMessage = null;
-    notifyListeners();
+    final previousStatus = _status;
+    final previousUpdate = _availableUpdate;
+    if (!silent) {
+      _status = UpdateStatus.checking;
+      _errorMessage = null;
+      notifyListeners();
+    } else if (_status == UpdateStatus.idle) {
+      _status = UpdateStatus.checking;
+      notifyListeners();
+    }
 
     try {
       final info = await service.fetchLatest(
@@ -91,7 +101,12 @@ class UpdateController extends ChangeNotifier {
       );
     } catch (error) {
       if (silent) {
-        _status = UpdateStatus.idle;
+        _availableUpdate = previousUpdate;
+        _status = previousUpdate != null
+            ? UpdateStatus.available
+            : (previousStatus == UpdateStatus.checking
+                ? UpdateStatus.idle
+                : previousStatus);
       } else {
         _errorMessage = _messageOf(error);
         _status = UpdateStatus.error;

@@ -20,9 +20,32 @@ class RootShell extends StatefulWidget {
   State<RootShell> createState() => _RootShellState();
 }
 
-class _RootShellState extends State<RootShell> {
+class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
   int _index = 0;
   String? _promptedVersion;
+  bool _updateDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      final update = context.read<UpdateController?>();
+      if (update != null && !update.isBusy) {
+        update.checkForUpdate(silent: true);
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,16 +66,24 @@ class _RootShellState extends State<RootShell> {
       if (update == null || !update.shouldAutoPrompt) return null;
       return update.availableUpdate?.versionLabel;
     });
-    if (promptVersion != null && _promptedVersion != promptVersion) {
+    if (promptVersion != null &&
+        !navLocked &&
+        !_updateDialogOpen &&
+        _promptedVersion != promptVersion) {
       _promptedVersion = promptVersion;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+      _updateDialogOpen = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) {
+          _updateDialogOpen = false;
+          return;
+        }
         final update = context.read<UpdateController?>();
         if (update != null &&
             update.shouldAutoPrompt &&
             update.availableUpdate?.versionLabel == promptVersion) {
-          showUpdateDialog(context, update);
+          await showUpdateDialog(context, update);
         }
+        _updateDialogOpen = false;
       });
     }
 

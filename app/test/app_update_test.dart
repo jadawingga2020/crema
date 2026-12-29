@@ -498,6 +498,32 @@ void main() {
       );
     });
 
+    test('silent launch with ignoreCache bypasses recent check timestamp',
+        () async {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(
+        UpdateController.lastCheckKey,
+        DateTime.now().millisecondsSinceEpoch,
+      );
+      final platform = _FakePlatform(isAndroid: true);
+      final service = _FakeService(latest: _info(build: 30, label: 'v30'));
+      final controller = await _createController(
+        platform,
+        service,
+        prefs: prefs,
+      );
+
+      // Without ignoreCache (e.g. quick resume), respects the 5-min cooldown.
+      await controller.checkForUpdate(silent: true);
+      expect(service.fetchCount, 0);
+
+      // With ignoreCache (cold launch), always checks GitHub immediately.
+      await controller.checkForUpdate(silent: true, ignoreCache: true);
+      expect(service.fetchCount, 1);
+      expect(controller.status, UpdateStatus.available);
+      expect(controller.shouldAutoPrompt, isTrue);
+    });
+
     test('silent failures stay quiet while manual checks show an error',
         () async {
       final platform = _FakePlatform(isAndroid: true);
@@ -556,6 +582,58 @@ void main() {
         find.textContaining('Sideloadly or TestFlight'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('update dialog shows formatted release notes without overflow on 320px',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      final platform = _FakePlatform(isAndroid: true);
+      final service = _FakeService(
+        latest: UpdateInfo(
+          versionLabel: 'v30',
+          title: 'CREMA v30 (1.28.0) — Auto Update Popup',
+          notes: '### มีอะไรใหม่\n- **เด้งแจ้งอัปเดตทันที**\n- แสดงรายละเอียดการปรับปรุง',
+          releaseUrl: 'https://github.com/jadawingga2020/crema/releases/tag/v30',
+          tagName: 'v30',
+          buildNumber: 30,
+          semanticVersion: const [1, 28, 0],
+          apkAsset: const ReleaseAsset(
+            name: 'Crema-v30.apk',
+            downloadUrl: 'https://example.com/Crema-v30.apk',
+            sizeBytes: 58967118,
+          ),
+        ),
+      );
+      final controller = await _createController(platform, service);
+      await controller.checkForUpdate();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: ElevatedButton(
+                  onPressed: () => showUpdateDialog(context, controller),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('update-dialog-notes')), findsOneWidget);
+      expect(find.text("WHAT'S NEW"), findsOneWidget);
+      expect(
+        find.text('มีอะไรใหม่\n• เด้งแจ้งอัปเดตทันที\n• แสดงรายละเอียดการปรับปรุง'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('update dialog offers Later and persists the dismissal',

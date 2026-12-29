@@ -355,6 +355,11 @@ class AppStrings {
     'ทำตามตัวติดตั้งของระบบเพื่ออัปเดตให้เสร็จ',
   );
   String get updateLater => _t('Later', 'ไว้ทีหลัง');
+  String get updateWhatsNewLabel => _t("WHAT'S NEW", 'รายละเอียดการปรับปรุง');
+  String get updateNoNotes => _t(
+    'Bug fixes and improvements.',
+    'ปรับปรุงประสิทธิภาพและแก้ไขข้อบกพร่อง',
+  );
   String get updateHide => _t('Hide', 'ซ่อน');
   String get updateClose => _t('Close', 'ปิด');
   String updateError(String details) =>

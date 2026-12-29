@@ -6,10 +6,12 @@ browser เอง
 
 ## ทำงานอย่างไร
 
-- ตอนเปิดแอป Crema เรียก
+- ตอนเปิดแอป (cold launch) Crema เรียก
   `https://api.github.com/repos/jadawingga2020/crema/releases/latest`
-  แบบเงียบ (แคชผลตรวจไว้ 1 ชั่วโมงต่อเครื่อง) และตรวจซ้ำได้ที่
+  แบบเงียบทันทีโดยไม่ติดแคช (`ignoreCache: true`) และเช็กซ้ำเมื่อกลับเข้าแอปจากเบื้องหลัง
+  (แคชไว้ 5 นาทีต่อครั้ง) รวมถึงกดตรวจเองได้ที่
   **Settings → Updates → Check for updates**
+- เมื่อพบเวอร์ชันใหม่ (และไม่ได้กำลังชง/ชั่งสูตรอยู่) จะเด้งป็อปอัปพร้อม **รายละเอียดการปรับปรุง (What's New)** ที่ดึงจาก Release Notes บน GitHub ให้อ่านก่อนกดอัปเดต
 - เปรียบเทียบเวอร์ชันจาก `version+build` ใน `app/pubspec.yaml` กับ release:
   - ใช้เลข build จาก tag (`v25` → build `25`) หรือชื่อไฟล์ APK
     (`Crema-v25.apk`) ก่อน
