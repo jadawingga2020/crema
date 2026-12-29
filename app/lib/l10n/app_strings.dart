@@ -1084,8 +1084,8 @@ class AppStrings {
 
   String get recipeScaleTitle => _t('Recipe Scale', 'โหมดชั่งสูตร');
   String get recipeScaleSubtitle => _t(
-        'Create custom recipes and weigh each ingredient step-by-step.',
-        'สร้างสูตรเครื่องดื่มเองและชั่งส่วนผสมทีละรายการอย่างแม่นยำ',
+        'Pick a recipe → place cup & TARE → add each step in order (no re-tare).',
+        'เลือกเมนู → วางแก้วกด TARE → เติมทีละอย่างตามลำดับ (ไม่ต้อง TARE ซ้ำ)',
       );
   String get recipeScaleNew => _t('New recipe', 'สร้างสูตรใหม่');
   String get recipeScaleHistory => _t('History', 'ประวัติชั่ง');
@@ -1104,7 +1104,7 @@ class AppStrings {
         count == 1 ? '1 ingredient' : '$count ingredients',
         '$count ส่วนผสม',
       );
-  String get recipeScaleStartWeighing => _t('Start', 'เริ่มชั่ง');
+  String get recipeScaleStartWeighing => _t('Weigh recipe', 'ชั่งสูตรนี้');
   String get recipeScaleEdit => _t('Edit', 'แก้ไข');
   String get recipeScaleDuplicate => _t('Duplicate', 'คัดลอก');
   String get recipeScaleDelete => _t('Delete', 'ลบ');
@@ -1138,10 +1138,10 @@ class AppStrings {
   String get recipeBuilderNameHint =>
       _t('Enter your drink recipe name', 'ตั้งชื่อสูตรเครื่องดื่มของคุณ');
   String get coffeeSpecSectionLabel =>
-      _t('COFFEE SPEC (OPTIONAL)', 'สัดส่วนกาแฟ (ไม่บังคับ)');
+      _t('COFFEE NOTE (OPTIONAL)', 'บันทึกเมล็ดกาแฟ / น้ำหนักสกัด (ไม่บังคับ)');
   String get coffeeSpecHelper => _t(
-        'Record the coffee bean dose and espresso extraction yield for this drink.',
-        'บันทึกปริมาณเมล็ดกาแฟที่ใช้และน้ำหนักที่สกัดออกมาสำหรับเมนูนี้ (เช่น ลาเต้เย็น / อเมริกาโน่เย็น)',
+        'Reference note only · separate from the weighing steps above.',
+        'ใช้จดอ้างอิงเท่านั้น แยกจากลำดับการชั่งด้านบน',
       );
   String get coffeeSpecDoseLabel => _t('COFFEE DOSE (g)', 'เมล็ดกาแฟ (g)');
   String get coffeeSpecYieldLabel =>
@@ -1164,12 +1164,17 @@ class AppStrings {
         'เพิ่มเป็นขั้นตอนชั่งช็อตกาแฟ',
       );
   String get coffeeSpecStepName => _t('Espresso', 'Espresso');
-  String get recipeBuilderIngredientsLabel => _t('INGREDIENTS', 'ส่วนผสม');
+  String get recipeQuickAddLabel => _t('QUICK ADD', 'เพิ่มด่วน');
+  List<String> get recipeQuickAddNames => isThai
+      ? const ['Espresso', 'นม', 'น้ำ', 'น้ำแข็ง', 'ไซรัป']
+      : const ['Espresso', 'Milk', 'Water', 'Ice', 'Syrup'];
+  String get recipeBuilderIngredientsLabel =>
+      _t('WEIGHING STEPS (IN ORDER)', 'ลำดับการชั่ง (ทีละขั้น)');
   String get recipeBuilderAddIngredient =>
-      _t('Add ingredient', 'เพิ่มส่วนผสม');
+      _t('Add weighing step', 'เพิ่มขั้นตอนชั่ง');
   String get recipeBuilderNoIngredients => _t(
-        'Add your first ingredient to build this recipe.',
-        'เพิ่มส่วนผสมรายการแรกเพื่อสร้างสูตรของคุณ',
+        'Tap a quick-add button below or add a custom step to build your 1 → 2 → 3 weighing order.',
+        'กดปุ่มเพิ่มด่วนด้านล่าง หรือเพิ่มขั้นตอนเอง เพื่อกำหนดลำดับการชั่ง 1 → 2 → 3',
       );
   String get recipeBuilderSave => _t('Save recipe', 'บันทึกสูตร');
   String get recipeBuilderNoDefaultNote => _t(

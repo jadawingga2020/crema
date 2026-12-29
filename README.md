@@ -2,7 +2,7 @@
 
 **แอปจับเวลาและวิเคราะห์การสกัด Espresso ที่ทำงานร่วมกับ Bluetooth Scale แบบเรียลไทม์**
 
-![Version](https://img.shields.io/badge/version-1.28.0%20v30-C87941)
+![Version](https://img.shields.io/badge/version-1.29.0%20v31-C87941)
 ![Platform](https://img.shields.io/badge/platform-Android%20%7C%20iOS-1F1B18)
 ![Flutter](https://img.shields.io/badge/Flutter-3.50.3-02569B?logo=flutter&logoColor=white)
 
@@ -14,19 +14,19 @@ CREMA เกิดจากความอยากสร้างเครื�
 
 | แพลตฟอร์ม | ไฟล์ | เวอร์ชัน | หมายเหตุ |
 | --- | --- | --- | --- |
-| **Android 7.0+** | [**Crema-v30.apk**](https://github.com/jadawingga2020/crema/releases/latest) | 1.28.0 (v30) | ~56.3 MB ติดตั้งได้ทันที |
-| **iOS 15.0+** | build เอง (IPA unsigned) | 1.28.0 (v30) | ดู [docs/ios-build.md](docs/ios-build.md) |
+| **Android 7.0+** | [**Crema-v31.apk**](https://github.com/jadawingga2020/crema/releases/latest) | 1.29.0 (v31) | ~56.5 MB ติดตั้งได้ทันที |
+| **iOS 15.0+** | build เอง (IPA unsigned) | 1.29.0 (v31) | ดู [docs/ios-build.md](docs/ios-build.md) |
 
 > ดาวน์โหลดเวอร์ชันล่าสุดได้ที่หน้า **[Releases](https://github.com/jadawingga2020/crema/releases/latest)**
 
-> **อัปเดตบน Android:** ผู้ที่ติดตั้ง **v28–v29** อยู่แล้ว สามารถอัปเดตเป็น **v30** ทับได้ทันทีผ่านในแอป (**Settings → Updates**) ข้อมูลไม่หาย · ส่วนผู้ที่ยังอยู่ **v25–v27** กรุณาถอนแอปเดิมก่อนติดตั้ง v30 เนื่องจากลายเซ็นเปลี่ยนตั้งแต่ v28
+> **อัปเดตบน Android:** ผู้ที่ติดตั้ง **v28–v30** อยู่แล้ว สามารถอัปเดตเป็น **v31** ทับได้ทันทีผ่านในแอป (**Settings → Updates** หรือป็อปอัปตอนเปิดแอปบน v30) ข้อมูลไม่หาย · ส่วนผู้ที่ยังอยู่ **v25–v27** กรุณาถอนแอปเดิมก่อนติดตั้ง v31 เนื่องจากลายเซ็นเปลี่ยนตั้งแต่ v28
 
 > **เปลี่ยน Bundle ID ใน v22:** จาก `com.brewlabs.crema` เป็น `com.thanawutwongkongkeaw.crema` — หากเคยติดตั้ง v21 ไว้ ให้ถอนแอปเดิมก่อนติดตั้ง v22 ขึ้นไป เพราะระบบจะมองเป็นคนละแอป และประวัติช็อตเดิมจะไม่ย้ายมา
 
 ### ติดตั้งบน Android
 
-1. ดาวน์โหลดไฟล์ `Crema-v30.apk` จากหน้า Releases
-2. *(เฉพาะคนที่ยังใช้ v27 ลงไป)* ถอนติดตั้งแอป CREMA เวอร์ชันเดิมก่อน · *(คนที่ใช้ v28–v29 แล้วติดตั้งทับได้เลย)*
+1. ดาวน์โหลดไฟล์ `Crema-v31.apk` จากหน้า Releases
+2. *(เฉพาะคนที่ยังใช้ v27 ลงไป)* ถอนติดตั้งแอป CREMA เวอร์ชันเดิมก่อน · *(คนที่ใช้ v28–v30 แล้วติดตั้งทับได้เลย)*
 3. เปิดไฟล์ที่ดาวน์โหลด แล้วกด **Install**
 4. ถ้าเครื่องถาม ให้อนุญาต **Install unknown apps** สำหรับแอปที่ใช้เปิดไฟล์ (เช่น Chrome หรือ Files)
 5. เปิดแอป CREMA แล้วอนุญาตสิทธิ์ **Bluetooth** (และ **Location** สำหรับ Android 11 ลงมา)
@@ -121,7 +121,7 @@ Crema/
 │  │  ├─ models/           # Shot, ExtractionProfile, TimeSeries
 │  │  ├─ widgets/          # Graph, cards, controls
 │  │  └─ l10n/             # ไทย / อังกฤษ
-│  ├─ test/                # 171 tests
+│  ├─ test/                # 172 tests
 │  ├─ android/
 │  └─ ios/
 ├─ docs/                   # เอกสาร build, protocol, release notes
@@ -143,7 +143,7 @@ flutter build apk --release
 
 - **Android:** ต้องมี JDK 21 และ Android SDK — ไฟล์ APK จะอยู่ที่ `app/build/app/outputs/flutter-apk/app-release.apk`
 - **iOS:** ต้องใช้ macOS + Xcode หรือ build ผ่าน Codemagic workflow `ios-unsigned` (ดู [docs/ios-build.md](docs/ios-build.md))
-- **เวอร์ชัน:** แก้ที่ `app/pubspec.yaml` (`version: 1.28.0+30`) ค่าตัวเลขสำรองใน `app/lib/main.dart` และ test ที่ตรวจเวอร์ชัน (หน้า Settings อ่านเวอร์ชันจาก package โดยตรง)
+- **เวอร์ชัน:** แก้ที่ `app/pubspec.yaml` (`version: 1.29.0+31`) ค่าตัวเลขสำรองใน `app/lib/main.dart` และ test ที่ตรวจเวอร์ชัน (หน้า Settings อ่านเวอร์ชันจาก package โดยตรง)
 - **การอัปเดตผ่านอินเทอร์เน็ต:** ดูขั้นตอนออกรีลีสและข้อควรระวังเรื่องลายเซ็นได้ที่ [docs/updates.md](docs/updates.md)
 
 ---
@@ -152,6 +152,7 @@ flutter build apk --release
 
 | Build | Version | สรุป |
 | --- | --- | --- |
+| v31 | 1.29.0 | ปรับหน้า **Recipe Scale Mode** ให้สะอาดและเข้าใจทันที แยกชัดจากโหมดสกัด: ใช้ **ลำดับการชั่ง (ทีละขั้น)** เป็นแหล่งข้อมูลเดียว, เพิ่มปุ่มเพิ่มด่วน (`+ Espresso`, `+ นม`, `+ น้ำ`, `+ น้ำแข็ง`, `+ ไซรัป`), พับโน้ตเมล็ดกาแฟ/น้ำหนักสกัดเป็นค่าเริ่มต้น, แสดงขั้นตอนเป็นลูกศร `1 → 2 → 3` บนการ์ดสูตร และเปลี่ยนปุ่มเป็น **`ชั่งสูตรนี้`** (ลายเซ็นตรงกับ v28–v30 — อัปเดตทับได้เลย) |
 | v30 | 1.28.0 | แก้ป็อปอัป **In-app Updates** ให้เช็กอัปเดตทันทีทุกครั้งที่เปิดแอปและเช็กซ้ำเมื่อกลับมาจากเบื้องหลัง (cooldown 5 นาที), แสดง **รายละเอียดการปรับปรุง (What's New)** แบบเลื่อนอ่านได้พร้อมขนาดไฟล์และปุ่มอัปเดตเด่นชัด (ลายเซ็นตรงกับ v28–v29 — อัปเดตทับได้เลย) |
 | v29 | 1.27.0 | เพิ่ม **Coffee Spec (เมล็ดกาแฟ / สกัดออก / Brew Ratio)** ใน Recipe Scale Mode พร้อมปุ่มลัดเพิ่มขั้นตอนชั่งช็อตกาแฟ (ไม่บังคับ default tolerance), แสดงบนการ์ดสูตร/หน้าชั่งจริง/หน้าสรุป พร้อมเก็บ snapshot แยกในประวัติ และแก้ overflow บนจอ `320px` (ลายเซ็นตรงกับ v28 — อัปเดตทับได้เลย) |
 | v28 | 1.26.0 | เพิ่ม **Recipe Scale Mode** (แท็บที่ 4 `Scale / สูตรชั่ง`): สร้าง/แก้ไข/ลบ/คัดลอกสูตรเองโดยไม่มีสูตรสำเร็จรูปและไม่มี Default Tolerance, Custom Asymmetric Tolerance Engine, ชั่งต่อเนื่องแบบไม่กด TARE ระหว่างส่วนผสม, ตรวจจับความน่าเชื่อถือของน้ำหนัก, Scale Ownership ป้องกันชนกับ Shot Analyzer, แจ้งเตือนเสียงไทย/อังกฤษเมื่อน้ำหนักนิ่งและหลุดช่วงที่ตั้งไว้ และประวัติแบบ snapshot แยกจากสูตรต้นฉบับ (**เปลี่ยนลายเซ็น APK จาก v27 — ต้องถอน v27 ก่อนติดตั้ง**) |
@@ -167,10 +168,10 @@ flutter build apk --release
 
 ดูรายละเอียดทั้งหมดได้ที่ [docs/releases.md](docs/releases.md)
 
-### SHA-256 ของ APK v30
+### SHA-256 ของ APK v31
 
 ```text
-EFEF14CC7B8DC10B0871725C9810628A44ACA5696CC54B4B0FBEDD5731653423
+311D78CD4C4D8E8F7CE83D21069C7C6546C6523DCEB3BB96FF46E26DB6F6A98D
 ```
 
 ---

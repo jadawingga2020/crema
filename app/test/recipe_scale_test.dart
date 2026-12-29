@@ -19,6 +19,7 @@ import 'package:crema/state/recipe_weighing_controller.dart';
 import 'package:crema/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -985,6 +986,53 @@ void main() {
           find.byKey(const ValueKey('builder-recipe-name')),
           'Iced Americano',
         );
+
+        // Quick-add chip "+ Milk" opens editor with name only (target & tolerances empty).
+        final quickMilk = find.byKey(const ValueKey('builder-quick-add-Milk'));
+        await tester.ensureVisible(quickMilk);
+        await tester.tap(quickMilk);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const ValueKey('ing-name-field')))
+              .controller!
+              .text,
+          'Milk',
+        );
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const ValueKey('ing-target-field')))
+              .controller!
+              .text,
+          isEmpty,
+        );
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const ValueKey('ing-below-field')))
+              .controller!
+              .text,
+          isEmpty,
+        );
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const ValueKey('ing-above-field')))
+              .controller!
+              .text,
+          isEmpty,
+        );
+        await tester.tap(find.byIcon(LucideIcons.x).last);
+        await tester.pumpAndSettle();
+
+        // Optional Coffee Note is collapsed by default for new recipes.
+        expect(
+          find.byKey(const ValueKey('builder-coffee-dose')),
+          findsNothing,
+        );
+        final toggle = find.byKey(const ValueKey('builder-coffee-note-toggle'));
+        await tester.ensureVisible(toggle);
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+
         await tester.enterText(
           find.byKey(const ValueKey('builder-coffee-dose')),
           '18',
@@ -1022,6 +1070,58 @@ void main() {
         expect(targetField.controller!.text, '36');
         expect(belowField.controller!.text, isEmpty);
         expect(aboveField.controller!.text, isEmpty);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'recipe home shows ordered arrow steps and Weigh recipe CTA on 320px',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final scale = _FakeScaleController(prefs: prefs);
+        final repo = RecipeRepository(prefs);
+        await repo.load();
+        await repo.createRecipe(
+          name: 'Iced Latte',
+          ingredients: _icedLatteRecipe().ingredients,
+        );
+        final ownership = ScaleOwnershipCoordinator();
+        final voice = VoiceAssistant(prefs: prefs, engine: _FakeTtsEngine());
+        final ctrl = RecipeWeighingController(
+          scale: scale,
+          repository: repo,
+          ownership: ownership,
+          voice: voice,
+          enableStaleTimer: false,
+        );
+        addTearDown(ctrl.dispose);
+        addTearDown(scale.dispose);
+        addTearDown(voice.dispose);
+
+        await tester.pumpWidget(
+          wrap(
+            scale: scale,
+            repo: repo,
+            ownership: ownership,
+            ctrl: ctrl,
+            voice: voice,
+            child: const Scaffold(body: RecipeScaleHomeScreen()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Weigh recipe'), findsOneWidget);
+        expect(find.text('1. Espresso 36.0 g'), findsOneWidget);
+        expect(find.text('2. Milk 150.0 g'), findsOneWidget);
+        expect(find.text('3. Ice 100.0 g'), findsOneWidget);
         expect(tester.takeException(), isNull);
       },
     );

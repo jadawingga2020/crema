@@ -35,6 +35,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
   String? _nameError;
   String? _doseError;
   String? _yieldError;
+  bool _showCoffeeNote = false;
   bool _saving = false;
 
   bool get _isEditing => widget.existingRecipe != null;
@@ -55,6 +56,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
           ? ''
           : _formatOptionalInput(widget.existingRecipe!.espressoYieldGrams!),
     );
+    _showCoffeeNote = widget.existingRecipe?.hasCoffeeSpec ?? false;
     _ingredients = widget.existingRecipe == null
         ? []
         : widget.existingRecipe!.orderedIngredients
@@ -159,6 +161,9 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
         _nameError = nameErr;
         _doseError = doseErr;
         _yieldError = yieldErr;
+        if (doseErr != null || yieldErr != null) {
+          _showCoffeeNote = true;
+        }
       });
       return;
     }
@@ -354,73 +359,6 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 18),
-                      SectionLabel(s.coffeeSpecSectionLabel),
-                      const SizedBox(height: 8),
-                      _CoffeeSpecCard(
-                        doseController: _doseController,
-                        yieldController: _yieldController,
-                        doseError: _doseError,
-                        yieldError: _yieldError,
-                        onChanged: () => setState(() {
-                          _doseError = null;
-                          _yieldError = null;
-                        }),
-                        onAddYieldStep: () {
-                          final yieldG = _parseOptionalGrams(
-                            _yieldController.text,
-                          );
-                          if (yieldG == null || !yieldG.isFinite || yieldG <= 0) {
-                            return;
-                          }
-                          _openIngredientEditor(
-                            initialName: s.coffeeSpecStepName,
-                            initialTarget: yieldG,
-                          );
-                        },
-                        canAddYieldStep: () {
-                          final yieldG = _parseOptionalGrams(
-                            _yieldController.text,
-                          );
-                          return yieldG != null && yieldG.isFinite && yieldG > 0;
-                        }(),
-                        ratio: () {
-                          final d = _parseOptionalGrams(_doseController.text);
-                          final y = _parseOptionalGrams(_yieldController.text);
-                          if (d == null || y == null || d <= 0 || y <= 0) {
-                            return null;
-                          }
-                          return y / d;
-                        }(),
-                      ),
-                      const SizedBox(height: 14),
-                      GlassCard(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 11,
-                        ),
-                        radius: 16,
-                        borderColor: AppColors.amber.withValues(alpha: 0.22),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              LucideIcons.info,
-                              size: 16,
-                              color: AppColors.amberSoft,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                s.recipeBuilderNoDefaultNote,
-                                style: AppType.caption.copyWith(
-                                  fontSize: 11.5,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                       const SizedBox(height: 20),
                       SectionLabel(
                         s.recipeBuilderIngredientsLabel,
@@ -452,7 +390,7 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                         GlassCard(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 18,
-                            vertical: 28,
+                            vertical: 26,
                           ),
                           radius: 20,
                           child: Column(
@@ -508,12 +446,177 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
                           },
                         ),
                       const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Text(
+                            s.recipeQuickAddLabel,
+                            style: AppType.label.copyWith(fontSize: 9.5),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              physics: const BouncingScrollPhysics(),
+                              child: Row(
+                                children: [
+                                  for (final quickName
+                                      in s.recipeQuickAddNames)
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      child: ActionChip(
+                                        key: ValueKey(
+                                          'builder-quick-add-$quickName',
+                                        ),
+                                        label: Text(
+                                          '+ $quickName',
+                                          style: AppType.caption.copyWith(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.amberSoft,
+                                          ),
+                                        ),
+                                        backgroundColor: AppColors.white06,
+                                        side: const BorderSide(
+                                          color: AppColors.stroke,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                        onPressed: () => _openIngredientEditor(
+                                          initialName: quickName,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
                       GhostButton(
                         key: const ValueKey('builder-add-ingredient'),
                         label: s.recipeBuilderAddIngredient,
                         icon: LucideIcons.plus,
                         onPressed: () => _openIngredientEditor(),
                       ),
+                      const SizedBox(height: 12),
+                      GlassCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        radius: 16,
+                        borderColor: AppColors.amber.withValues(alpha: 0.22),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              LucideIcons.info,
+                              size: 16,
+                              color: AppColors.amberSoft,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                s.recipeBuilderNoDefaultNote,
+                                style: AppType.caption.copyWith(
+                                  fontSize: 11.5,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      InkWell(
+                        key: const ValueKey('builder-coffee-note-toggle'),
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => setState(
+                          () => _showCoffeeNote = !_showCoffeeNote,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 8,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                LucideIcons.coffee,
+                                size: 14,
+                                color: AppColors.textMuted,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  s.coffeeSpecSectionLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppType.label,
+                                ),
+                              ),
+                              Icon(
+                                _showCoffeeNote
+                                    ? LucideIcons.chevronUp
+                                    : LucideIcons.chevronDown,
+                                size: 16,
+                                color: AppColors.textMuted,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (_showCoffeeNote) ...[
+                        const SizedBox(height: 6),
+                        _CoffeeSpecCard(
+                          doseController: _doseController,
+                          yieldController: _yieldController,
+                          doseError: _doseError,
+                          yieldError: _yieldError,
+                          onChanged: () => setState(() {
+                            _doseError = null;
+                            _yieldError = null;
+                          }),
+                          onAddYieldStep: () {
+                            final yieldG = _parseOptionalGrams(
+                              _yieldController.text,
+                            );
+                            if (yieldG == null ||
+                                !yieldG.isFinite ||
+                                yieldG <= 0) {
+                              return;
+                            }
+                            _openIngredientEditor(
+                              initialName: s.coffeeSpecStepName,
+                              initialTarget: yieldG,
+                            );
+                          },
+                          canAddYieldStep: () {
+                            final yieldG = _parseOptionalGrams(
+                              _yieldController.text,
+                            );
+                            return yieldG != null &&
+                                yieldG.isFinite &&
+                                yieldG > 0;
+                          }(),
+                          ratio: () {
+                            final d = _parseOptionalGrams(_doseController.text);
+                            final y =
+                                _parseOptionalGrams(_yieldController.text);
+                            if (d == null || y == null || d <= 0 || y <= 0) {
+                              return null;
+                            }
+                            return y / d;
+                          }(),
+                        ),
+                      ],
                       if (hasIncomplete) ...[
                         const SizedBox(height: 12),
                         Text(

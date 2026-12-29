@@ -424,48 +424,65 @@ class _RecipeTemplateCard extends StatelessWidget {
           ],
           if (recipe.ingredients.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final ing in recipe.orderedIngredients.take(5))
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.white06,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '${ing.name}: '
-                      '${ing.targetWeight == null ? '—' : formatRecipeGrams(ing.targetWeight!)}',
-                      style: AppType.caption.copyWith(
-                        fontSize: 10.5,
-                        color: AppColors.textSecondary,
+            Builder(
+              builder: (_) {
+                final ordered = recipe.orderedIngredients;
+                final preview = ordered.take(4).toList();
+                return Wrap(
+                  spacing: 5,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    for (var i = 0; i < preview.length; i++) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.white06,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '${i + 1}. ${preview[i].name} '
+                          '${preview[i].targetWeight == null ? '—' : formatRecipeGrams(preview[i].targetWeight!)}',
+                          style: AppType.caption.copyWith(
+                            fontSize: 10.5,
+                            color: AppColors.textSecondary,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                if (recipe.ingredients.length > 5)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.white06,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      '+${recipe.ingredients.length - 5}',
-                      style: AppType.caption.copyWith(
-                        fontSize: 10.5,
-                        color: AppColors.textMuted,
+                      if (i < preview.length - 1 || ordered.length > 4)
+                        const Icon(
+                          LucideIcons.arrowRight,
+                          size: 11,
+                          color: AppColors.textMuted,
+                        ),
+                    ],
+                    if (ordered.length > 4)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.white06,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '+${ordered.length - 4}',
+                          style: AppType.caption.copyWith(
+                            fontSize: 10.5,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-              ],
+                  ],
+                );
+              },
             ),
           ],
           const SizedBox(height: 12),
