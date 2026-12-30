@@ -496,10 +496,13 @@ class _Stepper extends StatelessWidget {
               child: Center(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    value,
-                    maxLines: 1,
-                    style: AppType.mono.copyWith(fontSize: 12.5),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Text(
+                      value,
+                      maxLines: 1,
+                      style: AppType.mono.copyWith(fontSize: 12.5),
+                    ),
                   ),
                 ),
               ),
@@ -524,18 +527,28 @@ class _StepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: Container(
-        width: 24,
-        height: 24,
-        decoration: BoxDecoration(
-          color: AppColors.white06,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.stroke),
+    return Semantics(
+      button: true,
+      label: icon == LucideIcons.minus ? 'Decrease' : 'Increase',
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 30,
+          height: 36,
+          child: Center(
+            child: Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                color: AppColors.white06,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.stroke),
+              ),
+              child: Icon(icon, size: 13, color: AppColors.textSecondary),
+            ),
+          ),
         ),
-        child: Icon(icon, size: 12, color: AppColors.textSecondary),
       ),
     );
   }
@@ -548,20 +561,24 @@ class _CloseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: AppColors.white06,
-          shape: BoxShape.circle,
-          border: Border.all(color: AppColors.stroke),
-        ),
-        child: const Icon(
-          LucideIcons.x,
-          size: 15,
-          color: AppColors.textSecondary,
+    return Semantics(
+      button: true,
+      label: MaterialLocalizations.of(context).closeButtonTooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.white06,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.stroke),
+          ),
+          child: const Icon(
+            LucideIcons.x,
+            size: 16,
+            color: AppColors.textSecondary,
+          ),
         ),
       ),
     );

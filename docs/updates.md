@@ -80,17 +80,18 @@ App Store/TestFlight/Enterprise) ดังนั้นบน iPhone Crema จะ
 Android จะติดตั้งทับแอปเดิมได้เฉพาะเมื่อ APK ใหม่เซ็นด้วย keystore
 **ตัวเดียวกับที่ใช้เซ็นแอปที่ติดตั้งอยู่** เท่านั้น
 
-- ปัจจุบัน `android/app/build.gradle.kts` ใช้ `signingConfigs.debug`
-  สำหรับ release build (ค่าเริ่มต้นของโปรเจกต์นี้)
-- ตรวจแล้วว่า `Crema-v24.apk` และ release build ที่สร้างจากเครื่องนี้
-  ใช้ใบรับรองเดียวกัน (`CN=Android Debug`,
-  SHA-256 `674c0603db079234231c88a410b01a6d0919589ca5e0d7b9d50ee268d6ddd2a0`)
-  ดังนั้น build จากเครื่องเดิมจะอัปเดตทับ v24 ได้
-- ถ้า build บนเครื่องอื่น/CI ที่ใช้ debug keystore คนละตัว ผู้ใช้จะเจอ
-  "App not installed" และต้องถอนแอปเดิม (ประวัติช็อตจะหาย)
-  → ควรย้ายไปใช้ release keystore ถาวรก่อนแจกจ่ายจริง และต้องทำการ
-  ติดตั้งใหม่แบบ manual หนึ่งครั้งตอนเปลี่ยนลายเซ็น
-- **อย่าเปลี่ยน keystore** หลังเริ่มใช้ in-app update แล้ว
+- ตั้งแต่ **v33** เป็นต้นไป `android/app/build.gradle.kts` อ่าน release keystore
+  จากไฟล์ `app/android/key.properties` (ซึ่งถูก gitignore และชี้ไปยัง keystore
+  ภายนอก repo — ห้าม commit ขึ้น GitHub เด็ดขาด) และเปิด R8 (`isMinifyEnabled = true`,
+  `isShrinkResources = true`) พร้อม `proguard-rules.pro`
+- ใบรับรอง Release ถาวร (`CN=CREMA, OU=Release, O=Thanawut Wongkongkeaw, C=TH`,
+  4096-bit RSA, SHA-256
+  `e64ceaffb9419f7d57c06023478fd3c057e16add0877f1d7ca809ea0f1740801`)
+  ใช้เซ็นตั้งแต่ v33 เป็นต้นไป — **สำรองไฟล์ `.jks` และ `key.properties`
+  เก็บไว้ในที่ปลอดภัยนอกเครื่องด้วย** เพราะหากหายจะออกอัปเดตทับให้สมาชิกไม่ได้
+- ผู้ใช้ที่อยู่ **v32 ลงไป** ต้องถอนแอปเดิมก่อนติดตั้ง **v33** หนึ่งครั้ง เนื่องจากเปลี่ยน
+  จาก debug key มาเป็น release key ถาวร (หลังจากนั้น v34+ อัปเดตทับผ่านในแอปได้ตลอด)
+- **อย่าเปลี่ยน keystore** หลังเริ่มใช้ v33 แล้ว
 
 ## ข้อจำกัด
 

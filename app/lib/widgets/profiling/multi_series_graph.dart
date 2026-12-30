@@ -776,7 +776,13 @@ class _MultiSeriesPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    final ly = math.max(plot.top + 2, top - tp.height - 2);
+    // Keep the target yield label clear of the top-right pressure badge when
+    // the target sits near the top of the plot area.
+    var ly = top - tp.height - 2;
+    if (ly < plot.top + 2) ly = top + 3;
+    if (!hasPressure && ly < plot.top + 18) {
+      ly = math.min(plot.bottom - tp.height - 2, plot.top + 20);
+    }
     tp.paint(canvas, Offset(plot.left + 4, ly));
   }
 
@@ -1091,6 +1097,8 @@ class _MultiSeriesPainter extends CustomPainter {
         old.flowMax != flowMax ||
         old.pressureMax != pressureMax ||
         old.targetYield != targetYield ||
+        old.targetLow != targetLow ||
+        old.targetHigh != targetHigh ||
         old.hasPressure != hasPressure ||
         old.firstDripTime != firstDripTime ||
         old.selectedTime != selectedTime ||

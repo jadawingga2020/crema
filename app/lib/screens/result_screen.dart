@@ -519,26 +519,34 @@ class _ResultScreenState extends State<ResultScreen> {
                         children: List.generate(5, (i) {
                           final filled = i < _shot.cremaScore;
                           return Expanded(
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                HapticFeedback.selectionClick();
-                                _update(_shot.copyWith(cremaScore: i + 1));
-                              },
-                              child: Padding(
-                                padding: EdgeInsets.fromLTRB(
-                                  0,
-                                  16,
-                                  i == 4 ? 0 : 6,
-                                  16,
-                                ),
-                                child: Container(
-                                  height: 10,
-                                  decoration: BoxDecoration(
-                                    color: filled
-                                        ? AppColors.amber
-                                        : AppColors.white12,
-                                    borderRadius: BorderRadius.circular(5),
+                            child: Semantics(
+                              button: true,
+                              selected: filled,
+                              label: '${s.bodyQuality} ${i + 1}/5',
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  HapticFeedback.selectionClick();
+                                  final next = _shot.cremaScore == i + 1
+                                      ? 0
+                                      : i + 1;
+                                  _update(_shot.copyWith(cremaScore: next));
+                                },
+                                child: Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    0,
+                                    16,
+                                    i == 4 ? 0 : 6,
+                                    16,
+                                  ),
+                                  child: Container(
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color: filled
+                                          ? AppColors.amber
+                                          : AppColors.white12,
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
                                   ),
                                 ),
                               ),

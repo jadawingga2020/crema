@@ -45,8 +45,8 @@ Future<void> main() async {
   );
   final locale = LocaleController(prefs);
 
-  var currentVersion = '1.30.0';
-  var currentBuild = 32;
+  var currentVersion = '1.31.0';
+  var currentBuild = 33;
   try {
     final packageInfo = await PackageInfo.fromPlatform();
     currentVersion = packageInfo.version;
