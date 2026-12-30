@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../l10n/localization.dart';
 import '../../models/recipe_models.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/format.dart';
 
 /// Shared color mapping for Recipe Scale Mode tolerance states.
 Color toleranceStatusColor(ToleranceStatus status) {
@@ -213,7 +214,7 @@ class ToleranceRangeBar extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'MIN ${formatRecipeGrams(minimumAllowed)}',
+                  '${context.strings.weighMinLabel} ${formatRecipeGrams(minimumAllowed)}',
                   maxLines: 1,
                   style: AppType.caption.copyWith(
                     fontSize: 9.5,
@@ -229,7 +230,7 @@ class ToleranceRangeBar extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.center,
                 child: Text(
-                  'TARGET ${formatRecipeGrams(targetWeight)}',
+                  '${context.strings.weighTargetLabel} ${formatRecipeGrams(targetWeight)}',
                   maxLines: 1,
                   style: AppType.caption.copyWith(
                     fontSize: 9.5,
@@ -246,7 +247,7 @@ class ToleranceRangeBar extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerRight,
                 child: Text(
-                  'MAX ${formatRecipeGrams(maximumAllowed)}',
+                  '${context.strings.weighMaxLabel} ${formatRecipeGrams(maximumAllowed)}',
                   maxLines: 1,
                   style: AppType.caption.copyWith(
                     fontSize: 9.5,
@@ -300,7 +301,7 @@ class CoffeeSpecBanner extends StatelessWidget {
       parts.add('${s.coffeeSpecYieldShort} ${formatRecipeGrams(yieldG)}');
     }
     if (ratio != null) {
-      parts.add('1:${ratio.toStringAsFixed(1)}');
+      parts.add(formatBrewRatio(ratio));
     }
 
     return Container(

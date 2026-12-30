@@ -28,71 +28,49 @@ class RecipeWeighingScreen extends StatefulWidget {
   State<RecipeWeighingScreen> createState() => _RecipeWeighingScreenState();
 }
 
-class _RecipeWeighingScreenState extends State<RecipeWeighingScreen> {
+class _RecipeWeighingScreenState extends State<RecipeWeighingScreen>
+    with WidgetsBindingObserver {
+  bool _submitting = false;
+  bool _dialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted) return;
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      final ctrl = context.read<RecipeWeighingController>();
+      if (ctrl.phase == RecipeWeighPhase.weighing) {
+        ctrl.togglePause();
+      }
+    }
+  }
+
   Future<bool> _confirmExit() async {
+    if (_dialogOpen) return false;
     final ctrl = context.read<RecipeWeighingController>();
     if (!ctrl.isActive) return true;
-    final s = context.strings;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: Text(s.weighExitTitle, style: AppType.h3),
-        content: Text(s.weighExitBody, style: AppType.bodySoft),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(
-              s.cancel,
-              style: AppType.body.copyWith(color: AppColors.textSecondary),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              s.weighExitConfirm,
-              style: AppType.body.copyWith(color: AppColors.bad),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) {
-      ctrl.cancelSession();
-      return true;
-    }
-    return false;
-  }
-
-  Future<void> _handleNext() async {
-    final ctrl = context.read<RecipeWeighingController>();
-    final session = await ctrl.confirmNext();
-    if (session != null && mounted) {
-      await Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => RecipeSummaryScreen(session: session),
-        ),
-      );
-      ctrl.clearCompleted();
-    }
-  }
-
-  Future<void> _handleReweigh(RecipeWeighingController ctrl) async {
-    final idx = ctrl.currentIndex;
-    final recorded = ctrl.recordedAt(idx);
-    if (recorded != null && !ctrl.isRevisingPreviousStep) {
+    _dialogOpen = true;
+    try {
       final s = context.strings;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (_) => AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-          ),
-          title: Text(s.weighConfirmReviseTitle, style: AppType.h3),
-          content: Text(
-            s.weighConfirmReviseBody(recorded.name, recorded.actualWeight),
-            style: AppType.bodySoft,
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+          title: Text(s.weighExitTitle, style: AppType.h3),
+          content: Text(s.weighExitBody, style: AppType.bodySoft),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, false),
@@ -104,15 +82,84 @@ class _RecipeWeighingScreenState extends State<RecipeWeighingScreen> {
             TextButton(
               onPressed: () => Navigator.pop(context, true),
               child: Text(
-                s.weighConfirmReviseButton,
-                style: AppType.body.copyWith(color: AppColors.amberSoft),
+                s.weighExitConfirm,
+                style: AppType.body.copyWith(color: AppColors.bad),
               ),
             ),
           ],
         ),
       );
       if (confirmed == true) {
-        ctrl.beginReviseStep(idx);
+        ctrl.cancelSession();
+        return true;
+      }
+      return false;
+    } finally {
+      _dialogOpen = false;
+    }
+  }
+
+  Future<void> _handleNext() async {
+    if (_submitting) return;
+    _submitting = true;
+    try {
+      final ctrl = context.read<RecipeWeighingController>();
+      final session = await ctrl.confirmNext();
+      if (session != null && mounted) {
+        await Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => RecipeSummaryScreen(session: session),
+          ),
+        );
+        ctrl.clearCompleted();
+      }
+    } finally {
+      _submitting = false;
+    }
+  }
+
+  Future<void> _handleReweigh(RecipeWeighingController ctrl) async {
+    final idx = ctrl.currentIndex;
+    final recorded = ctrl.recordedAt(idx);
+    if (recorded != null && !ctrl.isRevisingPreviousStep) {
+      if (_dialogOpen) return;
+      _dialogOpen = true;
+      try {
+        final s = context.strings;
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (_) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22),
+            ),
+            title: Text(s.weighConfirmReviseTitle, style: AppType.h3),
+            content: Text(
+              s.weighConfirmReviseBody(recorded.name, recorded.actualWeight),
+              style: AppType.bodySoft,
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(
+                  s.cancel,
+                  style: AppType.body.copyWith(color: AppColors.textSecondary),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(
+                  s.weighConfirmReviseButton,
+                  style: AppType.body.copyWith(color: AppColors.amberSoft),
+                ),
+              ),
+            ],
+          ),
+        );
+        if (confirmed == true) {
+          ctrl.beginReviseStep(idx);
+        }
+      } finally {
+        _dialogOpen = false;
       }
       return;
     }
@@ -247,9 +294,16 @@ class _RecipeWeighingScreenState extends State<RecipeWeighingScreen> {
                               active: voiceActive,
                               onTap: voice == null
                                   ? null
-                                  : () => voice.setRecipeAlertsEnabled(
-                                        !voice.recipeAlertsEnabled,
-                                      ),
+                                  : () {
+                                      if (!voice.enabled) {
+                                        voice.setEnabled(true);
+                                        voice.setRecipeAlertsEnabled(true);
+                                      } else {
+                                        voice.setRecipeAlertsEnabled(
+                                          !voice.recipeAlertsEnabled,
+                                        );
+                                      }
+                                    },
                             ),
                           ],
                         ),
@@ -1083,7 +1137,7 @@ class _DemoScaleStrip extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               Text(
-                'DEMO SIMULATOR',
+                context.strings.demoSimulatorLabel,
                 style: AppType.label.copyWith(
                   fontSize: 9.5,
                   color: AppColors.amberSoft,
@@ -1105,19 +1159,19 @@ class _DemoScaleStrip extends StatelessWidget {
                 onTap: () => ctrl.addDemoWeight(10),
               ),
               _SimChip(
-                label: 'Below',
+                label: context.strings.demoSimBelow,
                 onTap: () => ctrl.setDemoWeight(
                   ctrl.previousReference + (min > 1 ? min - 1 : 0.5),
                 ),
               ),
               _SimChip(
-                label: 'Exact',
+                label: context.strings.demoSimExact,
                 onTap: () => ctrl.setDemoWeight(
                   ctrl.previousReference + target,
                 ),
               ),
               _SimChip(
-                label: 'Above',
+                label: context.strings.demoSimAbove,
                 onTap: () => ctrl.setDemoWeight(
                   ctrl.previousReference + max + 1,
                 ),

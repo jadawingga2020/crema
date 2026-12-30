@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../analysis/extraction_analyzer.dart';
 import '../../l10n/localization.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/format.dart';
 
 /// Professional metrics grid. Every value is nullable in [ExtractionMetrics];
 /// unsupported values render a muted placeholder instead of an invented number.
@@ -33,7 +34,7 @@ class ProfessionalMetricsGrid extends StatelessWidget {
       ),
       _MetricEntry(
         label: s.metricBrewRatio,
-        value: ratio == null ? null : '1:${ratio.toStringAsFixed(1)}',
+        value: ratio == null ? null : formatBrewRatio(ratio),
         unit: '',
       ),
       _MetricEntry(

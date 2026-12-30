@@ -60,6 +60,13 @@ void main() {
         ),
         isNull,
       );
+      // Unknown unit code (0x09) with valid checksum (0x02 + 0x0A + 0x09 = 0x15).
+      expect(
+        IcomonParser.parse(
+          [0xAC, 0xCA, 0x02, 0x00, 0x00, 0x0A, 0x09, 0x15],
+        ),
+        isNull,
+      );
     });
   });
 

@@ -8,10 +8,17 @@ import '../l10n/localization.dart';
 import '../models/recipe_models.dart';
 import '../services/recipe_repository.dart';
 import '../theme/app_theme.dart';
+import '../utils/format.dart';
 import '../widgets/app_background.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/recipe/recipe_widgets.dart';
+
+final _decimalPattern = RegExp(r'^\d*[.,]?\d*$');
+final _decimalInputFormatter = TextInputFormatter.withFunction(
+  (oldValue, newValue) =>
+      _decimalPattern.hasMatch(newValue.text) ? newValue : oldValue,
+);
 
 /// Create or edit a user-defined [DrinkRecipe] template.
 ///
@@ -203,16 +210,24 @@ class _RecipeBuilderScreenState extends State<RecipeBuilderScreen> {
     }
   }
 
+  bool _duplicating = false;
+
   Future<void> _duplicate() async {
+    if (_duplicating) return;
     final existing = widget.existingRecipe;
     if (existing == null) return;
-    final s = context.strings;
-    final repo = context.read<RecipeRepository>();
-    await repo.duplicateRecipe(existing.id, suffix: s.recipeScaleCopySuffix);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(s.recipeBuilderDuplicated)),
-    );
+    _duplicating = true;
+    try {
+      final s = context.strings;
+      final repo = context.read<RecipeRepository>();
+      await repo.duplicateRecipe(existing.id, suffix: s.recipeScaleCopySuffix);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(s.recipeBuilderDuplicated)),
+      );
+    } finally {
+      _duplicating = false;
+    }
   }
 
   Future<void> _delete() async {
@@ -765,9 +780,9 @@ class _IngredientCard extends StatelessWidget {
               children: [
                 InkWell(
                   onTap: index > 0 ? onMoveUp : null,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                   child: Padding(
-                    padding: const EdgeInsets.all(2),
+                    padding: const EdgeInsets.all(7),
                     child: Icon(
                       LucideIcons.chevronUp,
                       size: 16,
@@ -779,9 +794,9 @@ class _IngredientCard extends StatelessWidget {
                 ),
                 InkWell(
                   onTap: index < total - 1 ? onMoveDown : null,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(8),
                   child: Padding(
-                    padding: const EdgeInsets.all(2),
+                    padding: const EdgeInsets.all(7),
                     child: Icon(
                       LucideIcons.chevronDown,
                       size: 16,
@@ -881,11 +896,7 @@ class _CoffeeSpecCard extends StatelessWidget {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*\.?\d*'),
-                        ),
-                      ],
+                      inputFormatters: [_decimalInputFormatter],
                       style: AppType.mono.copyWith(fontSize: 15.5),
                       onChanged: (_) => onChanged(),
                       decoration: _specInputDecoration(
@@ -914,11 +925,7 @@ class _CoffeeSpecCard extends StatelessWidget {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(
-                          RegExp(r'^\d*\.?\d*'),
-                        ),
-                      ],
+                      inputFormatters: [_decimalInputFormatter],
                       style: AppType.mono.copyWith(fontSize: 15.5),
                       onChanged: (_) => onChanged(),
                       decoration: _specInputDecoration(
@@ -941,16 +948,20 @@ class _CoffeeSpecCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Text(
-                    s.coffeeSpecRatioLabel,
-                    style: AppType.label.copyWith(
-                      fontSize: 9.5,
-                      color: AppColors.amberSoft,
+                  Flexible(
+                    child: Text(
+                      s.coffeeSpecRatioLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppType.label.copyWith(
+                        fontSize: 9.5,
+                        color: AppColors.amberSoft,
+                      ),
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   Text(
-                    '1:${ratio!.toStringAsFixed(1)}',
+                    formatBrewRatio(ratio!),
                     key: const ValueKey('builder-brew-ratio'),
                     style: AppType.mono.copyWith(
                       fontSize: 15,
@@ -1142,7 +1153,7 @@ class _IngredientEditorSheetState extends State<_IngredientEditorSheet> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.sizeOf(context).height * 0.9,
         ),
-        padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + bottom),
+        padding: EdgeInsets.fromLTRB(20, 12, 20, 16 + (inset > 0 ? 0 : bottom)),
         decoration: const BoxDecoration(
           color: AppColors.bgSoft,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -1200,12 +1211,10 @@ class _IngredientEditorSheetState extends State<_IngredientEditorSheet> {
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*')),
-                ],
+                inputFormatters: [_decimalInputFormatter],
                 style: AppType.mono.copyWith(fontSize: 16),
                 onChanged: (_) => setState(() => _errors = const []),
-                decoration: _inputDecoration('e.g. 150'),
+                decoration: _inputDecoration(s.ingredientTargetHint),
               ),
               const SizedBox(height: 14),
               Row(
@@ -1222,11 +1231,7 @@ class _IngredientEditorSheetState extends State<_IngredientEditorSheet> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'^\d*\.?\d*'),
-                            ),
-                          ],
+                          inputFormatters: [_decimalInputFormatter],
                           style: AppType.mono.copyWith(fontSize: 16),
                           onChanged: (_) => setState(() => _errors = const []),
                           decoration: _inputDecoration('g'),
@@ -1247,11 +1252,7 @@ class _IngredientEditorSheetState extends State<_IngredientEditorSheet> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'^\d*\.?\d*'),
-                            ),
-                          ],
+                          inputFormatters: [_decimalInputFormatter],
                           style: AppType.mono.copyWith(fontSize: 16),
                           onChanged: (_) => setState(() => _errors = const []),
                           decoration: _inputDecoration('g'),

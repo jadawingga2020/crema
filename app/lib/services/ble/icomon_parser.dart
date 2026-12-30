@@ -35,6 +35,7 @@ abstract class IcomonParser {
     final unit = data[6];
     final value = magnitude / math.pow(10, precision).toDouble();
     final grams = _toGrams(negative ? -value : value, unit);
+    if (grams == null || !grams.isFinite) return null;
 
     return ScaleReading(
       grams: grams,
@@ -68,7 +69,7 @@ abstract class IcomonParser {
     );
   }
 
-  static double _toGrams(double value, int unit) {
+  static double? _toGrams(double value, int unit) {
     switch (unit) {
       case 0: // g
         return value;
@@ -85,7 +86,7 @@ abstract class IcomonParser {
       case 7: // fl oz milk
         return value * 29.57353;
       default:
-        return value;
+        return null;
     }
   }
 

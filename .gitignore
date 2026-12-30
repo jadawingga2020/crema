@@ -47,6 +47,7 @@ app.*.map.json
 **/android/.gradle/
 **/android/.kotlin/
 **/android/local.properties
+**/local.properties
 **/android/key.properties
 **/android/keystore.properties
 **/android/app/debug/
@@ -69,10 +70,14 @@ app.*.map.json
 *.mobileprovision
 *.provisionprofile
 *.cer
+*.xcarchive/
+*.dSYM/
+*.csr
 
 # ---- Secrets / credentials (never commit) ----
 .env
 .env.*
+*.env
 !.env.example
 **/.env
 **/.env.*

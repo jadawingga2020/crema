@@ -1084,6 +1084,7 @@ class _MultiSeriesPainter extends CustomPainter {
         oldLast?.weight != newLast?.weight ||
         oldLast?.pressure != newLast?.pressure ||
         old.analysis.markers.length != analysis.markers.length ||
+        old.analysis.flowWindowSeconds != analysis.flowWindowSeconds ||
         old.plot != plot ||
         old.viewport != viewport ||
         old.weightMax != weightMax ||

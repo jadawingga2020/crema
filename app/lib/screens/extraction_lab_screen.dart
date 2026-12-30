@@ -82,26 +82,23 @@ class ExtractionLabScreen extends StatelessWidget {
                   children: [
                     _CircleButton(
                       icon: canPop ? LucideIcons.arrowLeft : LucideIcons.x,
-                      onTap: () {
-                        if (canPop) {
-                          Navigator.of(context).maybePop();
-                        } else {
-                          Navigator.of(context).maybePop();
-                        }
-                      },
+                      onTap: () => Navigator.of(context).maybePop(),
                     ),
-                    const Spacer(),
-                    Text(
-                      s.extractionLab,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppType.body.copyWith(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textSecondary,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        s.extractionLab,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppType.body.copyWith(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ),
-                    const Spacer(),
+                    const SizedBox(width: 10),
                     _CircleButton(
                       icon: LucideIcons.slidersHorizontal,
                       onTap: () => _openProfile(context),

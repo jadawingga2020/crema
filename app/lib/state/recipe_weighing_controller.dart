@@ -480,7 +480,9 @@ class RecipeWeighingController extends ChangeNotifier {
         return;
       }
       _phase = RecipeWeighPhase.weighing;
-      _lastReadingAt = _clock();
+      if (_isDemoSession || _lastReadingAt == null) {
+        _lastReadingAt = _clock();
+      }
       _evaluateReliability();
       HapticFeedback.lightImpact();
       notifyListeners();

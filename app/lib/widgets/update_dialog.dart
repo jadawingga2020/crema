@@ -170,6 +170,8 @@ class _UpdateDialog extends StatelessWidget {
                   update.isAndroid
                       ? s.updateDownloadButton(version)
                       : s.updateOpenReleaseButton,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: AppType.body.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 13.5,
@@ -295,7 +297,7 @@ class _UpdateDialog extends StatelessWidget {
               ),
               TextButton(
                 key: const ValueKey('update-dialog-primary'),
-                onPressed: update.downloadAndInstall,
+                onPressed: update.retry,
                 child: Text(
                   s.updateRetry,
                   style: AppType.body.copyWith(color: AppColors.amberSoft),

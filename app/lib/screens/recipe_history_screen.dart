@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +6,7 @@ import '../l10n/localization.dart';
 import '../models/recipe_models.dart';
 import '../services/recipe_repository.dart';
 import '../theme/app_theme.dart';
+import '../utils/format.dart';
 import '../widgets/app_background.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/recipe/recipe_widgets.dart';
@@ -89,7 +89,9 @@ class _RecipeHistoryScreenState extends State<RecipeHistoryScreen> {
                       ),
                     ),
                     Text(
-                      '${repo.sessions.length}',
+                      q.isEmpty
+                          ? '${repo.sessions.length}'
+                          : '${filtered.length}/${repo.sessions.length}',
                       style: AppType.caption.copyWith(
                         color: AppColors.textMuted,
                       ),
@@ -175,15 +177,52 @@ class _RecipeHistoryScreenState extends State<RecipeHistoryScreen> {
                           ),
                         ),
                       )
-                    : ListView.builder(
+                    : filtered.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(28),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    LucideIcons.search,
+                                    size: 28,
+                                    color: AppColors.textMuted,
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Text(
+                                    s.recipeHistorySearchEmpty,
+                                    style: AppType.bodySoft,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextButton(
+                                    onPressed: () {
+                                      _search.clear();
+                                      setState(() => _query = '');
+                                    },
+                                    child: Text(
+                                      s.recipeHistoryClearSearch,
+                                      style: AppType.body.copyWith(
+                                        color: AppColors.amberSoft,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : ListView.builder(
                         physics: const BouncingScrollPhysics(),
                         padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + bottom),
                         itemCount: filtered.length,
                         itemBuilder: (context, index) {
                           final session = filtered[index];
                           final allOk = session.outOfRangeCount == 0;
-                          final dateStr = DateFormat('yyyy-MM-dd HH:mm')
-                              .format(session.completedAt);
+                          final dateStr = formatShotDate(
+                            session.completedAt,
+                            language: context.appLanguage,
+                          );
                           return Padding(
                             padding: const EdgeInsets.only(bottom: 10),
                             child: Dismissible(
@@ -266,7 +305,7 @@ class _RecipeHistoryScreenState extends State<RecipeHistoryScreen> {
                                                     left: 6,
                                                   ),
                                                   child: Text(
-                                                    'DEMO',
+                                                    s.weighDemoBadge,
                                                     style: AppType.label
                                                         .copyWith(
                                                       fontSize: 8.5,

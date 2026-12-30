@@ -151,14 +151,18 @@ class SettingsScreen extends StatelessWidget {
                         color: AppColors.textMuted,
                       ),
                       const SizedBox(width: 7),
-                      Text(
-                        s.demoMode,
-                        style: AppType.caption.copyWith(
-                          fontSize: 12,
-                          color: AppColors.textSecondary,
+                      Expanded(
+                        child: Text(
+                          s.demoMode,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppType.caption.copyWith(
+                            fontSize: 12,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Switch.adaptive(
                         value: scale.status == ScaleStatus.demo,
                         onChanged: (value) async {
@@ -535,42 +539,51 @@ class _ActionPill extends StatelessWidget {
 
   final String label;
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool destructive;
 
   @override
   Widget build(BuildContext context) {
+    final enabled = onTap != null;
     final color = destructive ? AppColors.bad : AppColors.textSecondary;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 42,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: destructive
-              ? AppColors.bad.withValues(alpha: 0.08)
-              : AppColors.white06,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
+    return Opacity(
+      opacity: enabled ? 1 : 0.55,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 42,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
             color: destructive
-                ? AppColors.bad.withValues(alpha: 0.22)
-                : AppColors.stroke,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 15, color: color),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: AppType.caption.copyWith(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: color,
-              ),
+                ? AppColors.bad.withValues(alpha: 0.08)
+                : AppColors.white06,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: destructive
+                  ? AppColors.bad.withValues(alpha: 0.22)
+                  : AppColors.stroke,
             ),
-          ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 15, color: color),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppType.caption.copyWith(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1214,21 +1227,14 @@ class _UpdateAction extends StatelessWidget {
           key: const ValueKey('settings-update-primary'),
           label: s.updateRetry,
           icon: LucideIcons.refreshCw,
-          onTap: () {
-            if (update.downloadedPath != null &&
-                update.availableUpdate != null) {
-              update.installDownloaded();
-            } else {
-              update.checkForUpdate();
-            }
-          },
+          onTap: update.retry,
         );
       case UpdateStatus.checking:
         return _ActionPill(
           key: const ValueKey('settings-update-primary'),
           label: s.updateChecking,
           icon: LucideIcons.refreshCw,
-          onTap: () {},
+          onTap: null,
         );
       case UpdateStatus.available:
         return _ActionPill(
@@ -1246,7 +1252,7 @@ class _UpdateAction extends StatelessWidget {
           key: const ValueKey('settings-update-primary'),
           label: s.updateDownloading(percent.toDouble()),
           icon: LucideIcons.download,
-          onTap: () {},
+          onTap: null,
         );
       case UpdateStatus.readyToInstall:
         return _ActionPill(
@@ -1297,19 +1303,26 @@ class _DiagnosticsCard extends StatelessWidget {
             children: [
               Text(s.lastPacket, style: AppType.label),
               const Spacer(),
-              GestureDetector(
-                onTap: () async {
-                  final hex = scale.lastFrameHex;
-                  if (hex == null) return;
-                  await Clipboard.setData(ClipboardData(text: hex));
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(s.packetCopied)));
-                  }
-                },
-                child: const Icon(
-                  LucideIcons.download,
-                  size: 14,
+              IconButton(
+                tooltip: s.lastPacket,
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.all(6),
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                onPressed: scale.lastFrameHex == null
+                    ? null
+                    : () async {
+                        final hex = scale.lastFrameHex;
+                        if (hex == null) return;
+                        await Clipboard.setData(ClipboardData(text: hex));
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(s.packetCopied)),
+                          );
+                        }
+                      },
+                icon: const Icon(
+                  LucideIcons.copy,
+                  size: 15,
                   color: AppColors.textMuted,
                 ),
               ),

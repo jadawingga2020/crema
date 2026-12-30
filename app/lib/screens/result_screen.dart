@@ -132,13 +132,21 @@ class _ResultScreenState extends State<ResultScreen> {
                         Navigator.pop(context);
                       },
                     ),
-                    const Spacer(),
-                    Text(s.shotResult, style: AppType.body.copyWith(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
-                    )),
-                    const Spacer(),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        s.shotResult,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: AppType.body.copyWith(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
                     _CircleIconButton(
                       icon: LucideIcons.share,
                       onTap: _copySummary,
@@ -664,21 +672,25 @@ class _HeroStat extends StatelessWidget {
       children: [
         Text(label, style: AppType.label.copyWith(fontSize: 10)),
         const SizedBox(height: 4),
-        Text.rich(
-          TextSpan(
-            children: [
-              TextSpan(
-                text: value,
-                style: AppType.number.copyWith(fontSize: 26),
-              ),
-              TextSpan(
-                text: ' $unit',
-                style: AppType.caption.copyWith(
-                  fontSize: 10,
-                  color: AppColors.textMuted,
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: value,
+                  style: AppType.number.copyWith(fontSize: 26),
                 ),
-              ),
-            ],
+                TextSpan(
+                  text: ' $unit',
+                  style: AppType.caption.copyWith(
+                    fontSize: 10,
+                    color: AppColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],

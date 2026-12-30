@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -144,21 +145,49 @@ class ScaleController extends ChangeNotifier {
     }
   }
 
+  static const _platformChannel =
+      MethodChannel('com.thanawutwongkongkeaw.crema/updater');
+
+  Future<int?> _androidSdkInt() async {
+    try {
+      return await _platformChannel.invokeMethod<int>('getSdkInt');
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<bool> _ensurePermissions() async {
     if (kIsWeb) return true;
     if (defaultTargetPlatform == TargetPlatform.android) {
-      final statuses = await [
-        Permission.bluetoothScan,
-        Permission.bluetoothConnect,
-        Permission.locationWhenInUse,
-      ].request();
-      final scan = statuses[Permission.bluetoothScan]?.isGranted ?? false;
-      final connect = statuses[Permission.bluetoothConnect]?.isGranted ?? false;
-      final location = statuses[Permission.locationWhenInUse]?.isGranted ?? false;
-      // Android 12+ needs both Nearby Devices permissions. Older versions
-      // report BLUETOOTH_SCAN/CONNECT as granted and need location for scans.
-      if (scan && connect) return true;
-      if (location) return true;
+      final sdkInt = await _androidSdkInt();
+      if (sdkInt != null && sdkInt >= 31) {
+        final statuses = await [
+          Permission.bluetoothScan,
+          Permission.bluetoothConnect,
+        ].request();
+        final scan = statuses[Permission.bluetoothScan]?.isGranted ?? false;
+        final connect =
+            statuses[Permission.bluetoothConnect]?.isGranted ?? false;
+        if (scan && connect) return true;
+      } else if (sdkInt != null && sdkInt <= 30) {
+        final location = await Permission.locationWhenInUse.request();
+        if (location.isGranted) return true;
+      } else {
+        // Fallback when platform channel is unavailable (e.g. unit tests):
+        // require both Nearby Devices permissions and, if location is not
+        // permanently denied on legacy devices, verify it as well.
+        final statuses = await [
+          Permission.bluetoothScan,
+          Permission.bluetoothConnect,
+          Permission.locationWhenInUse,
+        ].request();
+        final scan = statuses[Permission.bluetoothScan]?.isGranted ?? false;
+        final connect =
+            statuses[Permission.bluetoothConnect]?.isGranted ?? false;
+        final location =
+            statuses[Permission.locationWhenInUse]?.isGranted ?? false;
+        if (scan && connect && location) return true;
+      }
       _error = 'Bluetooth permission is required to find the scale.';
       notifyListeners();
       return false;
@@ -280,6 +309,11 @@ class ScaleController extends ChangeNotifier {
     return name.isNotEmpty;
   }
 
+  static bool _matchesUuid(String raw, String fullUuid, String shortUuid) {
+    final normalized = raw.trim().toLowerCase();
+    return normalized == shortUuid || normalized == fullUuid;
+  }
+
   bool _compatible(ScanResult r) {
     final name = _nameOf(r).toLowerCase();
     if (name.contains('scale') ||
@@ -289,8 +323,9 @@ class ScaleController extends ChangeNotifier {
         name.startsWith('my')) {
       return true;
     }
-    return r.advertisementData.serviceUuids
-        .any((u) => u.str.toLowerCase().contains('ffb0'));
+    return r.advertisementData.serviceUuids.any(
+      (u) => _matchesUuid(u.str, IcomonParser.serviceUuid, 'ffb0'),
+    );
   }
 
   String _nameOf(ScanResult r) {
@@ -301,6 +336,7 @@ class ScaleController extends ChangeNotifier {
   }
 
   Future<void> connect(ScanResult result) async {
+    if (_status == ScaleStatus.connecting) return;
     final deviceId = result.device.remoteId.str;
     if (hasBoundScale && deviceId != _boundId) {
       _error = 'This scale is not paired with Crema. Forget the saved scale first.';
@@ -315,6 +351,17 @@ class ScaleController extends ChangeNotifier {
     _error = null;
     _notifyListenersSafely();
 
+    await _valueSub?.cancel();
+    await _connSub?.cancel();
+    _valueSub = null;
+    _connSub = null;
+    final priorDevice = _device;
+    if (priorDevice != null && priorDevice.remoteId.str != deviceId) {
+      try {
+        await priorDevice.disconnect();
+      } catch (_) {}
+    }
+
     try {
       _device = result.device;
       await result.device.connect(
@@ -326,9 +373,9 @@ class ScaleController extends ChangeNotifier {
       final services = await result.device.discoverServices();
       BluetoothCharacteristic? notify;
       for (final s in services) {
-        if (s.uuid.str.toLowerCase().contains('ffb0')) {
+        if (_matchesUuid(s.uuid.str, IcomonParser.serviceUuid, 'ffb0')) {
           for (final c in s.characteristics) {
-            if (c.uuid.str.toLowerCase().contains('ffb2')) {
+            if (_matchesUuid(c.uuid.str, IcomonParser.notifyUuid, 'ffb2')) {
               notify = c;
               break;
             }
@@ -340,7 +387,7 @@ class ScaleController extends ChangeNotifier {
       if (notify == null) {
         for (final s in services) {
           for (final c in s.characteristics) {
-            if (c.uuid.str.toLowerCase().contains('ffb2')) {
+            if (_matchesUuid(c.uuid.str, IcomonParser.notifyUuid, 'ffb2')) {
               notify = c;
               break;
             }
@@ -360,6 +407,11 @@ class ScaleController extends ChangeNotifier {
       _connSub = result.device.connectionState.listen((state) {
         if (state == BluetoothConnectionState.disconnected &&
             _status == ScaleStatus.connected) {
+          _valueSub?.cancel();
+          _connSub?.cancel();
+          _valueSub = null;
+          _connSub = null;
+          _device = null;
           _status = ScaleStatus.disconnected;
           _error = 'The scale disconnected.';
           notifyListeners();

@@ -31,12 +31,16 @@ class DiagnosisBadge extends StatelessWidget {
         children: [
           Icon(diagnosis.icon, size: compact ? 12 : 14, color: diagnosis.color),
           const SizedBox(width: 5),
-          Text(
-            context.strings.diagnosisLabel(diagnosis),
-            style: AppType.caption.copyWith(
-              color: diagnosis.color,
-              fontWeight: FontWeight.w600,
-              fontSize: compact ? 10.5 : 12,
+          Flexible(
+            child: Text(
+              context.strings.diagnosisLabel(diagnosis),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.caption.copyWith(
+                color: diagnosis.color,
+                fontWeight: FontWeight.w600,
+                fontSize: compact ? 10.5 : 12,
+              ),
             ),
           ),
         ],

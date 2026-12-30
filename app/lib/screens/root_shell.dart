@@ -66,8 +66,10 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
       if (update == null || !update.shouldAutoPrompt) return null;
       return update.availableUpdate?.versionLabel;
     });
+    final isCurrentRoute = ModalRoute.of(context)?.isCurrent ?? true;
     if (promptVersion != null &&
         !navLocked &&
+        isCurrentRoute &&
         !_updateDialogOpen &&
         _promptedVersion != promptVersion) {
       _promptedVersion = promptVersion;
@@ -77,15 +79,31 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
           _updateDialogOpen = false;
           return;
         }
+        final brewNow = context.read<BrewController>();
+        final recipeNow = context.read<RecipeWeighingController?>();
+        final activeNow = brewNow.isArmed ||
+            brewNow.isCountingDown ||
+            brewNow.isPreInfusing ||
+            brewNow.isExtracting ||
+            (recipeNow?.isActive ?? false);
+        final stillCurrent = ModalRoute.of(context)?.isCurrent ?? true;
         final update = context.read<UpdateController?>();
-        if (update != null &&
+        if (!activeNow &&
+            stillCurrent &&
+            update != null &&
             update.shouldAutoPrompt &&
             update.availableUpdate?.versionLabel == promptVersion) {
           await showUpdateDialog(context, update);
+        } else if (activeNow || !stillCurrent) {
+          // Retry once active session or overlay finishes.
+          _promptedVersion = null;
         }
         _updateDialogOpen = false;
       });
     }
+
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final snackBottom = 64.0 + (bottomInset > 0 ? bottomInset + 6.0 : 18.0) + 12.0;
 
     return Scaffold(
       extendBody: true,
@@ -98,7 +116,7 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
               enabled: _index == 0,
               child: BrewScreen(
                 visible: _index == 0,
-                onGoHistory: () => setState(() => _index = hasRecipeScale ? 2 : 1),
+                onGoHistory: () => setState(() => _index = 2),
               ),
             ),
             if (hasRecipeScale)
@@ -124,26 +142,26 @@ class _RootShellState extends State<RootShell> with WidgetsBindingObserver {
         locked: navLocked,
         onChanged: (i) {
           if (i == _index) return;
-          if (brewActive && _index == 0) {
+          if (brewActive) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
               ..showSnackBar(
                 SnackBar(
                   content: Text(context.strings.navLockedWhileBrewing),
                   duration: const Duration(milliseconds: 1600),
-                  margin: const EdgeInsets.fromLTRB(20, 0, 20, 88),
+                  margin: EdgeInsets.fromLTRB(20, 0, 20, snackBottom),
                 ),
               );
             return;
           }
-          if (recipeActive && _index == 1) {
+          if (recipeActive) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
               ..showSnackBar(
                 SnackBar(
                   content: Text(context.strings.navLockedWhileWeighing),
                   duration: const Duration(milliseconds: 1600),
-                  margin: const EdgeInsets.fromLTRB(20, 0, 20, 88),
+                  margin: EdgeInsets.fromLTRB(20, 0, 20, snackBottom),
                 ),
               );
             return;

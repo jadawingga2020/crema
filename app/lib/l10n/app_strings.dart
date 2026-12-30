@@ -2,6 +2,7 @@ import '../analysis/tolerance_engine.dart';
 import '../models/recipe_models.dart';
 import '../models/shot.dart';
 import '../models/time_series.dart';
+import '../utils/format.dart';
 import 'app_language.dart';
 
 /// All user-facing copy in one place.
@@ -233,8 +234,8 @@ class AppStrings {
   String get sectionBrewing => _t('Brewing', 'การชง');
   String get defaultRecipe => _t('Default recipe', 'สูตรเริ่มต้น');
   String recipeSummary(double dose, double ratio, double target) => _t(
-    '${dose.toStringAsFixed(1)} g · 1:${ratio.toStringAsFixed(1)} · ${target.toStringAsFixed(1)} g out',
-    '${dose.toStringAsFixed(1)} g · 1:${ratio.toStringAsFixed(1)} · ได้ ${target.toStringAsFixed(1)} g',
+    '${dose.toStringAsFixed(1)} g · ${formatBrewRatio(ratio)} · ${target.toStringAsFixed(1)} g out',
+    '${dose.toStringAsFixed(1)} g · ${formatBrewRatio(ratio)} · ได้ ${target.toStringAsFixed(1)} g',
   );
   String get autoFinish =>
       _t('Auto stop when flow ends', 'หยุดอัตโนมัติเมื่อฟลว์สิ้นสุด');
@@ -401,11 +402,11 @@ class AppStrings {
   String get trend => _t('Trend', 'แนวโน้ม');
   String trendAvgSeconds(double value) => _t(
     'Avg ${value.toStringAsFixed(1)}s',
-    'เฉลี่ย ${value.toStringAsFixed(1)}s',
+    'เฉลี่ย ${value.toStringAsFixed(1)} วิ',
   );
   String trendAvgRatio(double value) => _t(
-    'Avg 1:${value.toStringAsFixed(1)}',
-    'เฉลี่ย 1:${value.toStringAsFixed(1)}',
+    'Avg ${formatBrewRatio(value)}',
+    'เฉลี่ย ${formatBrewRatio(value)}',
   );
   String trendAvgFlow(double value) => _t(
     'Avg ${value.toStringAsFixed(1)} g/s',
@@ -652,13 +653,20 @@ class AppStrings {
 
   String get recipeTitle => _t('Recipe', 'สูตร');
   String get recipeSubtitle => _t(
-    'Dial in dose and ratio. The target yield updates automatically.',
-    'ตั้งปริมาณผงและอัตราส่วน เป้าหมายจะอัปเดตอัตโนมัติ',
+    'Tap any value to type freely. Dose, ratio, and target yield stay in sync.',
+    'แตะตัวเลขเพื่อพิมพ์ค่าเองได้อิสระ ปริมาณผง อัตราส่วน และเป้าหมายจะคำนวณตรงกันอัตโนมัติ',
   );
   String get doseTitle => _t('Dose', 'ปริมาณผง');
   String get brewRatio => _t('Brew ratio', 'อัตราส่วนชง');
   String get targetYield => _t('TARGET YIELD', 'ปริมาณเป้าหมาย');
   String get updateRecipe => _t('Update recipe', 'อัปเดตสูตร');
+  String get customRatioHint => _t('Custom ratio (1:x)', 'กรอกอัตราส่วนเอง (1:x)');
+  String get recipeDoseRange => _t('Dose must be 8–40 g', 'ปริมาณผงต้องอยู่ระหว่าง 8–40 g');
+  String get recipeRatioRange => _t('Ratio must be 1:1.0–1:4.0', 'อัตราส่วนต้องอยู่ระหว่าง 1:1.0–1:4.0');
+  String recipeYieldRange(double min, double max) => _t(
+    'Target for this dose: ${min.toStringAsFixed(1)}–${max.toStringAsFixed(1)} g (1:1.0–1:4.0)',
+    'เป้าหมายสำหรับผงนี้: ${min.toStringAsFixed(1)}–${max.toStringAsFixed(1)} g (1:1.0–1:4.0)',
+  );
 
   // ----------------------------------------------------------------- animation
 
@@ -716,7 +724,7 @@ class AppStrings {
   String get chartAxisPressure => _t('PRESSURE · bar', 'ความดัน · bar');
   String get chartInteractionHint => _t(
     'Pinch to zoom · drag to pan · tap values · double-tap reset',
-    'หุบซูม · ลากเลื่อน · แตะดูค่า · ดับเบิลแตะรีเซ็ต',
+    'จีบนิ้วเพื่อซูม · ลากเลื่อน · แตะดูค่า · ดับเบิลแตะรีเซ็ต',
   );
   String get legendWeight => _t('Weight', 'น้ำหนัก');
   String get legendFlow => _t('Flow', 'ฟลว์');
@@ -1380,6 +1388,14 @@ class AppStrings {
       );
   String get recipeHistorySearchHint =>
       _t('Search recipe name…', 'ค้นหาชื่อสูตร…');
+  String get ingredientTargetHint => _t('e.g. 150', 'เช่น 150');
+  String get demoSimulatorLabel => _t('DEMO SIMULATOR', 'จำลองน้ำหนัก (เดโม)');
+  String get demoSimBelow => _t('Below', 'ต่ำกว่า');
+  String get demoSimExact => _t('Exact', 'ตรงเป้า');
+  String get demoSimAbove => _t('Above', 'เกินเป้า');
+  String get recipeHistorySearchEmpty =>
+      _t('No matching sessions found.', 'ไม่พบประวัติที่ตรงกับคำค้นหา');
+  String get recipeHistoryClearSearch => _t('Clear search', 'ล้างคำค้นหา');
   String get recipeHistoryDeleted =>
       _t('Session deleted', 'ลบประวัติการชั่งแล้ว');
 }

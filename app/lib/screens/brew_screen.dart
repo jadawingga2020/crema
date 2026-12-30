@@ -142,6 +142,15 @@ class _BrewScreenState extends State<BrewScreen> with WidgetsBindingObserver {
   }
 
   void _tare() {
+    final brew = context.read<BrewController>();
+    if (brew.blockedByOtherMode) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text(context.strings.recipeScaleOwnedByRecipe)),
+        );
+      return;
+    }
     final scale = context.read<ScaleController>();
     if (scale.status == ScaleStatus.disconnected) {
       showConnectSheet(context);
@@ -449,7 +458,7 @@ class _LiveTitle extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${brew.dose.toStringAsFixed(1)}g · 1:${brew.ratio.toStringAsFixed(1)}',
+                      '${brew.dose.toStringAsFixed(1)}g · ${formatBrewRatio(brew.ratio)}',
                       style: AppType.mono.copyWith(
                         fontSize: 11.5,
                         color: AppColors.cream,
@@ -887,7 +896,9 @@ class _TimerRow extends StatelessWidget {
                             const SizedBox(width: 4),
                             Text(
                               key: const ValueKey('brew-countdown'),
-                              '$countdownSeconds s',
+                              context.strings.countdownOption(
+                                countdownSeconds.toInt(),
+                              ),
                               style: AppType.mono.copyWith(
                                 fontSize: 12.5,
                                 height: 1.0,
@@ -1460,12 +1471,16 @@ class _ActionButton extends StatelessWidget {
               color: secondary ? AppColors.cream : const Color(0xFF2A1908),
             ),
             const SizedBox(width: 9),
-            Text(
-              label,
-              style: AppType.body.copyWith(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: secondary ? AppColors.cream : const Color(0xFF2A1908),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.body.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: secondary ? AppColors.cream : const Color(0xFF2A1908),
+                ),
               ),
             ),
           ],
@@ -1523,14 +1538,18 @@ class _StartButton extends StatelessWidget {
                     color: foreground,
                   ),
                   const SizedBox(width: 7),
-                  Text(
-                    armed ? context.strings.cancelArm : context.strings.start,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontFamilyFallback: AppType.thaiFallback,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: foreground,
+                  Flexible(
+                    child: Text(
+                      armed ? context.strings.cancelArm : context.strings.start,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontFamilyFallback: AppType.thaiFallback,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: foreground,
+                      ),
                     ),
                   ),
                 ],

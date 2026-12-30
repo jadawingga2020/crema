@@ -18,6 +18,16 @@ String formatRatio(double dose, double yieldGrams) {
   return '1:${(yieldGrams / dose).toStringAsFixed(1)}';
 }
 
+/// Formats a brew ratio number cleanly: keeps 1 decimal for values like
+/// `1.5`, `2.0`, `1.8` and shows 2 decimals when non-zero (e.g. `1.85`).
+String formatRatioNumber(double ratio) {
+  final safe = ratio.isFinite && ratio >= 0 ? ratio : 0.0;
+  final two = safe.toStringAsFixed(2);
+  return two.endsWith('0') ? two.substring(0, two.length - 1) : two;
+}
+
+String formatBrewRatio(double ratio) => '1:${formatRatioNumber(ratio)}';
+
 const _thaiDays = ['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'];
 const _thaiMonths = [
   'ม.ค.',

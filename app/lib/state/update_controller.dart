@@ -127,7 +127,7 @@ class UpdateController extends ChangeNotifier {
   /// On iOS this opens the release page instead, because iOS does not allow
   /// an app to install an unsigned IPA on its own.
   Future<void> downloadAndInstall() async {
-    if (_status == UpdateStatus.downloading) return;
+    if (isBusy) return;
     final info = _availableUpdate;
     if (info == null) {
       await checkForUpdate();
@@ -187,6 +187,18 @@ class UpdateController extends ChangeNotifier {
       _status = UpdateStatus.error;
     }
     notifyListeners();
+  }
+
+  /// Unified retry entry point used by both the update dialog and Settings.
+  Future<void> retry() async {
+    if (isBusy) return;
+    if (_downloadedPath != null && _availableUpdate != null) {
+      await installDownloaded();
+    } else if (_availableUpdate != null) {
+      await downloadAndInstall();
+    } else {
+      await checkForUpdate();
+    }
   }
 
   Future<void> openInstallPermissionSettings() async {

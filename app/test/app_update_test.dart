@@ -43,7 +43,12 @@ Map<String, dynamic> _releaseJson({
   };
 }
 
-UpdateInfo _info({int build = 25, String label = 'v25', String? digest}) {
+UpdateInfo _info({
+  int build = 25,
+  String label = 'v25',
+  String? digest,
+  int sizeBytes = 1024,
+}) {
   return UpdateInfo(
     versionLabel: label,
     title: 'CREMA $label',
@@ -54,8 +59,9 @@ UpdateInfo _info({int build = 25, String label = 'v25', String? digest}) {
     semanticVersion: const [1, 23, 0],
     apkAsset: ReleaseAsset(
       name: 'Crema-v25.apk',
-      downloadUrl: 'https://example.com/Crema-v25.apk',
-      sizeBytes: 1024,
+      downloadUrl:
+          'https://github.com/jadawingga2020/crema/releases/download/v25/Crema-v25.apk',
+      sizeBytes: sizeBytes,
       sha256: digest ?? _v25Digest,
     ),
   );
@@ -222,26 +228,61 @@ void main() {
       json['assets'] = [
         {
           'name': 'Crema-arm64.apk',
-          'browser_download_url': 'https://example.com/arm64.apk',
+          'browser_download_url':
+              'https://github.com/jadawingga2020/crema/releases/download/v25/Crema-arm64.apk',
           'size': 10,
           'digest': 'sha256:$_v25Digest',
         },
         {
           'name': 'Crema-universal.apk',
-          'browser_download_url': 'https://example.com/universal.apk',
+          'browser_download_url':
+              'https://github.com/jadawingga2020/crema/releases/download/v25/Crema-universal.apk',
           'size': 20,
           'digest': 'sha256:$_v25Digest',
         },
         {
           'name': 'release.zip',
-          'browser_download_url': 'https://example.com/release.zip',
+          'browser_download_url':
+              'https://github.com/jadawingga2020/crema/releases/download/v25/release.zip',
           'size': 30,
         },
       ];
 
       final info = UpdateInfo.fromGitHub(json)!;
       expect(info.apkName, 'Crema-universal.apk');
-      expect(info.apkUrl, 'https://example.com/universal.apk');
+      expect(
+        info.apkUrl,
+        'https://github.com/jadawingga2020/crema/releases/download/v25/Crema-universal.apk',
+      );
+    });
+
+    test('rejects untrusted release and download URLs', () {
+      expect(
+        isTrustedReleaseUrl('https://github.com/jadawingga2020/crema/releases/tag/v31'),
+        isTrue,
+      );
+      expect(
+        isTrustedReleaseUrl('http://github.com/jadawingga2020/crema/releases/tag/v31'),
+        isFalse,
+      );
+      expect(
+        isTrustedReleaseUrl('https://evil.example/jadawingga2020/crema/releases/tag/v31'),
+        isFalse,
+      );
+      expect(
+        isTrustedDownloadUrl(
+          'https://github.com/jadawingga2020/crema/releases/download/v31/Crema-v31.apk',
+        ),
+        isTrue,
+      );
+      expect(
+        isTrustedDownloadUrl('https://evil.example/Crema-v31.apk'),
+        isFalse,
+      );
+      expect(
+        isTrustedDownloadUrl('intent://evil#Intent;end'),
+        isFalse,
+      );
     });
   });
 
@@ -354,7 +395,10 @@ void main() {
       });
 
       final client = _StubClient((request) async {
-        expect(request.url.toString(), 'https://example.com/Crema-v25.apk');
+        expect(
+          request.url.toString(),
+          'https://github.com/jadawingga2020/crema/releases/download/v25/Crema-v25.apk',
+        );
         return http.StreamedResponse(
           Stream<List<int>>.fromIterable(chunks),
           200,
@@ -402,7 +446,7 @@ void main() {
       );
 
       await expectLater(
-        service.downloadApk(_info()),
+        service.downloadApk(_info(sizeBytes: bytes.length)),
         throwsA(
           isA<UpdateException>().having(
             (e) => e.message,
@@ -416,6 +460,71 @@ void main() {
       if (await updatesDir.exists()) {
         expect(await updatesDir.list().toList(), isEmpty);
       }
+    });
+
+    test('downloadApk rejects missing SHA-256 checksum', () async {
+      final tempDir = await Directory.systemTemp.createTemp('crema_update_');
+      addTearDown(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
+      final service = AppUpdateService(
+        client: _StubClient((_) async => throw StateError('should not fetch')),
+        tempDirectoryProvider: () async => tempDir,
+      );
+      final info = UpdateInfo(
+        versionLabel: 'v25',
+        title: 'CREMA v25',
+        notes: '',
+        releaseUrl:
+            'https://github.com/jadawingga2020/crema/releases/tag/v25',
+        tagName: 'v25',
+        buildNumber: 25,
+        apkAsset: const ReleaseAsset(
+          name: 'Crema-v25.apk',
+          downloadUrl:
+              'https://github.com/jadawingga2020/crema/releases/download/v25/Crema-v25.apk',
+          sizeBytes: 1024,
+        ),
+      );
+      await expectLater(
+        service.downloadApk(info),
+        throwsA(
+          isA<UpdateException>().having(
+            (e) => e.message,
+            'message',
+            contains('SHA-256'),
+          ),
+        ),
+      );
+    });
+
+    test('downloadApk rejects unsafe redirects to untrusted hosts', () async {
+      final tempDir = await Directory.systemTemp.createTemp('crema_update_');
+      addTearDown(() async {
+        if (await tempDir.exists()) await tempDir.delete(recursive: true);
+      });
+      final client = _StubClient((request) async {
+        expect(request.followRedirects, isFalse);
+        return http.StreamedResponse(
+          const Stream<List<int>>.empty(),
+          302,
+          headers: {'location': 'https://evil.example/fake.apk'},
+        );
+      });
+      final service = AppUpdateService(
+        client: client,
+        tempDirectoryProvider: () async => tempDir,
+      );
+      await expectLater(
+        service.downloadApk(_info()),
+        throwsA(
+          isA<UpdateException>().having(
+            (e) => e.message,
+            'message',
+            contains('Untrusted'),
+          ),
+        ),
+      );
     });
   });
 
@@ -602,7 +711,8 @@ void main() {
           semanticVersion: const [1, 28, 0],
           apkAsset: const ReleaseAsset(
             name: 'Crema-v30.apk',
-            downloadUrl: 'https://example.com/Crema-v30.apk',
+            downloadUrl:
+                'https://github.com/jadawingga2020/crema/releases/download/v30/Crema-v30.apk',
             sizeBytes: 58967118,
           ),
         ),

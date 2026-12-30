@@ -61,7 +61,7 @@ class _ShotComparisonScreenState extends State<ShotComparisonScreen> {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     _prefs = prefs;
-    _syncNoteForCurrentPair();
+    _syncNoteForCurrentPair(preserveDraft: _noteController.text.isNotEmpty);
   }
 
   static String _pairKey(String idA, String idB) {
@@ -69,13 +69,17 @@ class _ShotComparisonScreenState extends State<ShotComparisonScreen> {
     return 'crema.comparison.note.${ids[0]}__${ids[1]}';
   }
 
-  void _syncNoteForCurrentPair() {
+  void _syncNoteForCurrentPair({bool preserveDraft = false}) {
     final a = _aId;
     final b = _bId;
     if (a == null || b == null || a == b) return;
     final key = _pairKey(a, b);
     if (_notePairKey == key) return;
     _notePairKey = key;
+    if (preserveDraft) {
+      _saveComparisonNote(_noteController.text);
+      return;
+    }
     final saved = _prefs?.getString(key) ?? '';
     if (_noteController.text != saved) {
       _noteController.text = saved;
@@ -230,9 +234,15 @@ class _ShotComparisonScreenState extends State<ShotComparisonScreen> {
     final b = pair.b;
     final hasPair = a != null && b != null;
     if (hasPair) {
+      final changed = _aId != a.id || _bId != b.id;
       _aId = a.id;
       _bId = b.id;
-      _syncNoteForCurrentPair();
+      final expectedKey = _pairKey(a.id, b.id);
+      if (changed || _notePairKey != expectedKey) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _syncNoteForCurrentPair();
+        });
+      }
     }
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final horizontalPadding = MediaQuery.sizeOf(context).width < 380 ? 14.0 : 20.0;

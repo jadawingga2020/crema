@@ -23,8 +23,8 @@ browser เอง
 
 1. ดาวน์โหลด APK จาก asset ของ release ล่าสุดภายในแอป
    (เลือกไฟล์ `universal` ถ้ามี, ไม่งั้นเลือก `arm64` หรือไฟล์ `.apk` แรก)
-2. ตรวจ SHA-256 กับ `digest` ของ GitHub release asset (ถ้ามีให้มา)
-   ก่อนนำไปติดตั้ง
+2. ตรวจ SHA-256 กับ `digest` ของ GitHub release asset อย่างเข้มงวด
+   ก่อนนำไปติดตั้ง (ปฏิเสธไฟล์หากไม่มี checksum หรือค่าไม่ตรง)
 3. เปิดตัวติดตั้งของ Android ผ่าน `FileProvider` + `METHOD_CHANNEL`
    (`com.thanawutwongkongkeaw.crema/updater`) เพื่อให้ผู้ใช้กดยืนยันติดตั้ง
 4. ครั้งแรก Android จะขออนุญาต **Install unknown apps** ให้ Crema
@@ -95,8 +95,8 @@ Android จะติดตั้งทับแอปเดิมได้เฉ
 ## ข้อจำกัด
 
 - ต้องมีอินเทอร์เน็ตเพื่อเช็ก/ดาวน์โหลด; GitHub API แบบไม่ล็อกอินมี limit
-  ประมาณ 60 requests/ชั่วโมงต่อ IP (แอปจึงแคชการเช็กอัตโนมัติ 1 ชั่วโมง
-  และการเช็กแบบ manual จะข้ามแคช)
+  ประมาณ 60 requests/ชั่วโมงต่อ IP (แอปจึงแคชการเช็กอัตโนมัติขณะกลับเข้าแอป 5 นาที
+  ส่วนการเปิดแอปใหม่และการเช็กแบบ manual จะข้ามแคช)
 - ต้องมี asset `.apk` ใน release (ถ้าไม่มี จะเปิดหน้า Release ให้แทน)
 - การติดตั้งต้องให้ผู้ใช้ยืนยันในตัวติดตั้งของ Android
 - iOS ต้องติดตั้งผ่าน Sideloadly/TestFlight/App Store เหมือนเดิม

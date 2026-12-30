@@ -24,14 +24,26 @@ class ShotRepository extends ChangeNotifier {
       return;
     }
     try {
-      final decoded = jsonDecode(raw) as List;
-      _shots = decoded
-          .map((e) => Shot.fromJson(Map<String, dynamic>.from(e as Map)))
-          .toList()
-        ..sort((a, b) => b.date.compareTo(a.date));
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) {
+        _shots = [];
+        notifyListeners();
+        return;
+      }
+      final parsed = <Shot>[];
+      for (final entry in decoded) {
+        if (entry is! Map) continue;
+        try {
+          parsed.add(Shot.fromJson(Map<String, dynamic>.from(entry)));
+        } catch (_) {
+          // Skip a single corrupted shot rather than wiping user history.
+        }
+      }
+      parsed.sort((a, b) => b.date.compareTo(a.date));
+      _shots = parsed;
     } catch (_) {
-      _shots = _seed();
-      await _persist();
+      // Never overwrite stored user history with demo seed data on decode error.
+      _shots = [];
     }
     notifyListeners();
   }
@@ -51,6 +63,7 @@ class ShotRepository extends ChangeNotifier {
   Future<void> delete(String id) async {
     _shots = _shots.where((s) => s.id != id).toList();
     await _persist();
+    await _removeComparisonNotesFor(id);
     notifyListeners();
   }
 
@@ -64,7 +77,29 @@ class ShotRepository extends ChangeNotifier {
   Future<void> clear() async {
     _shots = [];
     await _persist();
+    await _clearAllComparisonNotes();
     notifyListeners();
+  }
+
+  Future<void> _removeComparisonNotesFor(String shotId) async {
+    final keys = _prefs.getKeys().where((key) {
+      if (!key.startsWith('crema.comparison.note.')) return false;
+      final pair = key.substring('crema.comparison.note.'.length).split('__');
+      return pair.contains(shotId);
+    }).toList();
+    for (final key in keys) {
+      await _prefs.remove(key);
+    }
+  }
+
+  Future<void> _clearAllComparisonNotes() async {
+    final keys = _prefs
+        .getKeys()
+        .where((key) => key.startsWith('crema.comparison.note.'))
+        .toList();
+    for (final key in keys) {
+      await _prefs.remove(key);
+    }
   }
 
   Future<void> restoreDemo() async {

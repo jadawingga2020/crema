@@ -288,8 +288,14 @@ class BrewController extends ChangeNotifier {
   }
 
   void _loadPrefs() {
-    _dose = prefs.getDouble(_kDose) ?? 18.0;
-    _ratio = prefs.getDouble(_kRatio) ?? 2.0;
+    final storedDose = prefs.getDouble(_kDose);
+    _dose = (storedDose != null && storedDose.isFinite)
+        ? storedDose.clamp(8.0, 40.0).toDouble()
+        : 18.0;
+    final storedRatio = prefs.getDouble(_kRatio);
+    _ratio = (storedRatio != null && storedRatio.isFinite)
+        ? storedRatio.clamp(1.0, 4.0).toDouble()
+        : 2.0;
     _autoStop = prefs.getBool(_kAutoStop) ?? true;
     _autoFinish = prefs.getBool(_kAutoFinish) ?? true;
     _haptics = prefs.getBool(_kHaptics) ?? true;
@@ -302,20 +308,23 @@ class BrewController extends ChangeNotifier {
         ? storedCountdown!
         : defaultCountdownSeconds;
     final storedThreshold = prefs.getDouble(_kFirstDripThreshold);
-    _firstDripThreshold = (storedThreshold ??
-            AutoShotDetector.defaultMinWeightDelta)
+    _firstDripThreshold = (storedThreshold != null && storedThreshold.isFinite
+            ? storedThreshold
+            : AutoShotDetector.defaultMinWeightDelta)
         .clamp(0.2, 2.0)
         .toDouble();
   }
 
   void setDose(double value) {
-    _dose = value.clamp(8.0, 40.0);
+    if (!value.isFinite) return;
+    _dose = value.clamp(8.0, 40.0).toDouble();
     prefs.setDouble(_kDose, _dose);
     notifyListeners();
   }
 
   void setRatio(double value) {
-    _ratio = value.clamp(1.0, 4.0);
+    if (!value.isFinite) return;
+    _ratio = value.clamp(1.0, 4.0).toDouble();
     prefs.setDouble(_kRatio, _ratio);
     notifyListeners();
   }
@@ -354,6 +363,7 @@ class BrewController extends ChangeNotifier {
   /// Configures the minimum first-drip weight delta (grams). The value is
   /// clamped to 0.2..2.0 g and reused for the next detection.
   void setFirstDripThreshold(double grams) {
+    if (!grams.isFinite) return;
     final next = grams.clamp(0.2, 2.0).toDouble();
     if ((next - _firstDripThreshold).abs() < 1e-9) return;
     _firstDripThreshold = next;
@@ -944,6 +954,7 @@ class BrewController extends ChangeNotifier {
       _scaleLost = false;
       if (scale.isDemo) scale.stopDemoShot();
       ownership?.release(ScaleOwner.espressoShot);
+      voice?.resetShot();
       _clearRun();
       _recomputeAnalysis();
       notifyListeners();
@@ -1014,8 +1025,8 @@ class BrewController extends ChangeNotifier {
       preInfusionSeconds: preInfusion, // T1 - T0
       firstDripWeight: _firstDripWeight,
       countdownSeconds: _countdownSeconds,
-      scaleName: scale.deviceName,
-      scaleId: scale.boundDeviceId,
+      scaleName: _isDemoShot ? 'Demo scale' : scale.deviceName,
+      scaleId: _isDemoShot ? null : scale.boundDeviceId,
       startedAt: _startedAtWall,
       firstDripAt: _firstDripAtWall,
       completedAt: _completedAtWall,
@@ -1044,8 +1055,9 @@ class BrewController extends ChangeNotifier {
     notifyListeners();
 
     await repository.add(shot);
+    if (_disposed) return;
     voice?.onShotEvent(VoiceEvent.saved);
-    if (!_disposed && !_finishedController.isClosed) {
+    if (!_finishedController.isClosed) {
       _finishedController.add(shot);
     }
   }
@@ -1074,6 +1086,8 @@ class BrewController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _ticker?.cancel();
+    _watch.stop();
+    _phaseWatch.stop();
     ownership?.release(ScaleOwner.espressoShot);
     scale.removeListener(_onScaleChanged);
     _scaleSub?.cancel();

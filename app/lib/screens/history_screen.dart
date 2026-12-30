@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../analysis/extraction_analyzer.dart';
+import '../l10n/app_strings.dart';
 import '../l10n/localization.dart';
 import '../models/extraction_profile.dart';
 import '../models/shot.dart';
@@ -43,7 +44,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     super.dispose();
   }
 
-  List<Shot> _filterShots(List<Shot> shots) {
+  List<Shot> _filterShots(List<Shot> shots, AppStrings s) {
     final q = _query.trim().toLowerCase();
     return shots.where((shot) {
       switch (_filter) {
@@ -64,8 +65,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
       }
       if (q.isEmpty) return true;
       final noteMatch = shot.note.toLowerCase().contains(q);
-      final tasteMatch = shot.tastes.any((t) => t.toLowerCase().contains(q));
-      final diagMatch = shot.diagnosis.name.toLowerCase().contains(q);
+      final tasteMatch = shot.tastes.any(
+        (t) => t.toLowerCase().contains(q) || s.tasteName(t).toLowerCase().contains(q),
+      );
+      final diagMatch = shot.diagnosis.name.toLowerCase().contains(q) ||
+          s.diagnosisLabel(shot.diagnosis).toLowerCase().contains(q);
       return noteMatch || tasteMatch || diagMatch;
     }).toList();
   }
@@ -93,9 +97,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final repo = context.watch<ShotRepository>();
     final brew = context.watch<BrewController>();
     final shots = repo.shots;
-    final filteredShots = _filterShots(shots);
-    final canCompare = shots.length >= 2;
     final s = context.strings;
+    final filteredShots = _filterShots(shots, s);
+    final canCompare = shots.length >= 2;
     final bottomPad = 110 + MediaQuery.paddingOf(context).bottom;
 
     return SafeArea(
@@ -526,7 +530,7 @@ class _StatsCard extends StatelessWidget {
           Expanded(
             child: _Stat(
               label: s.statAvgRatio,
-              value: '1:${avgRatio.toStringAsFixed(1)}',
+              value: formatBrewRatio(avgRatio),
             ),
           ),
           const _StatDivider(),
@@ -652,13 +656,18 @@ class _TrendCard extends StatelessWidget {
           Row(
             children: [
               Text(s.trend, style: AppType.h3),
-              const Spacer(),
-              Text(
-                summary,
-                style: AppType.caption.copyWith(
-                  fontSize: 11,
-                  color: AppColors.textMuted,
-                  fontFeatures: const [FontFeature.tabularFigures()],
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  summary,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: AppType.caption.copyWith(
+                    fontSize: 11,
+                    color: AppColors.textMuted,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ],
@@ -965,7 +974,7 @@ class _ShotCard extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                formatRatio(shot.dose, shot.yieldGrams),
+                formatBrewRatio(shot.ratio),
                 style: AppType.mono.copyWith(
                   fontSize: 12,
                   color: AppColors.textMuted,

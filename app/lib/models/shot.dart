@@ -78,21 +78,33 @@ class FlowSample {
         flow: _d(json['f']),
       );
     }
-    // Compact form: [t, w, f]
-    final list = json as List;
-    return FlowSample(
-      t: _d(list.isNotEmpty ? list[0] : 0),
-      weight: _d(list.length > 1 ? list[1] : 0),
-      flow: _d(list.length > 2 ? list[2] : 0),
-    );
+    if (json is List) {
+      return FlowSample(
+        t: _d(json.isNotEmpty ? json[0] : 0),
+        weight: _d(json.length > 1 ? json[1] : 0),
+        flow: _d(json.length > 2 ? json[2] : 0),
+      );
+    }
+    return const FlowSample(t: 0, weight: 0, flow: 0);
   }
 
   static double _r(double v, int digits) {
+    if (!v.isFinite) return 0;
     final p = math.pow(10, digits);
     return (v * p).roundToDouble() / p;
   }
 
-  static double _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+  static double _d(dynamic v) {
+    final parsed = v is num ? v.toDouble() : double.tryParse('$v');
+    if (parsed == null || !parsed.isFinite) return 0;
+    return parsed;
+  }
+
+  static int? _intOrNull(dynamic v) {
+    if (v is num) return v.isFinite ? v.toInt() : null;
+    if (v == null) return null;
+    return int.tryParse(v.toString());
+  }
 }
 
 class Shot {
@@ -305,18 +317,18 @@ class Shot {
       firstDripWeight: json['firstDripWeight'] == null
           ? null
           : FlowSample._d(json['firstDripWeight']),
-      countdownSeconds: (json['countdownSeconds'] as num?)?.toInt(),
+      countdownSeconds: FlowSample._intOrNull(json['countdownSeconds']),
       scaleName: json['scaleName']?.toString(),
       scaleId: json['scaleId']?.toString(),
       startedAt: _parseDate(json['startedAt']),
       firstDripAt: _parseDate(json['firstDripAt']),
       completedAt: _parseDate(json['completedAt']),
       target: FlowSample._d(json['target']),
-      cremaScore: (json['cremaScore'] as num?)?.toInt() ?? 0,
-      cremaColor: (json['cremaColor'] as num?)?.toInt() ?? -1,
+      cremaScore: FlowSample._intOrNull(json['cremaScore']) ?? 0,
+      cremaColor: FlowSample._intOrNull(json['cremaColor']) ?? -1,
       tastes: (json['tastes'] as List?)?.map((e) => e.toString()).toList() ?? const [],
       note: json['note']?.toString() ?? '',
-      curve: (json['curve'] as List?)?.map(FlowSample.fromJson).toList() ?? const [],
+      curve: _parseCurve(json['curve']),
       timeSeries: _parseTimeSeries(json['timeSeries']),
       demo: json['demo'] == true,
       favorite: json['favorite'] == true,
@@ -326,6 +338,17 @@ class Shot {
   static DateTime? _parseDate(dynamic raw) {
     if (raw == null) return null;
     return DateTime.tryParse(raw.toString());
+  }
+
+  static List<FlowSample> _parseCurve(dynamic raw) {
+    if (raw is! List) return const [];
+    final out = <FlowSample>[];
+    for (final entry in raw) {
+      if (entry is Map || entry is List) {
+        out.add(FlowSample.fromJson(entry));
+      }
+    }
+    return out;
   }
 
   static List<TimeSeriesSample> _parseTimeSeries(dynamic raw) {
